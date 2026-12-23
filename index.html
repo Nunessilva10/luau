@@ -31,10 +31,16 @@ body{padding:0;display:flex;flex-direction:column}
 <script src="comum/base.js?v=1"></script><script>
 (function(){
 $("#onde").textContent=LUGAR.endereco;$("#abrerota").onclick=function(){var on=$("#chegar").classList.toggle("aberta");this.setAttribute("aria-expanded",on);$("#rotas").inert=!on;$("#dica").textContent=on?"Escolha por onde ir":"Waze, Google Maps, Uber ou 99"};["waze","maps","uber"].forEach(function(k){$("#"+k).href=LUGAR.rota[k]});$("#zap").href="https://wa.me/"+LUGAR.whats+"?text="+encodeURIComponent("Oi! Vim pelo link do Instagram.");
-/* o 99 nao tem link publico que ja leve o destino e nao aceita coordenada: copia rua e numero */
-$("#n99").onclick=function(){var d="Av. João Fonseca de Albuquerque, 1260, Janga, Paulista",and=/android/i.test(navigator.userAgent),ios=/iphone|ipad/i.test(navigator.userAgent),app=and?"https://play.google.com/store/apps/details?id=com.taxis99":ios?"https://apps.apple.com/br/app/id553663691":"https://99app.com/passageiro/";
-abrir('<h2>Ir de 99</h2><ol class="guia"><li><span>Copie o endereço de referência do Luau</span></li><li><span>Abra o 99 e cole em <b>Para onde vamos?</b></span></li></ol><div class="copia centro" style="font-family:inherit;font-size:16px;line-height:1.45;color:var(--txt);word-break:normal;text-wrap:balance">'+d+'</div><button class="btn" data-cp>Copiar endereço</button><a class="btn sec" target="_blank" rel="noopener" href="'+app+'">Abrir o 99</a><button class="btn sec" data-fecha>Voltar</button>');
-$("#folha [data-cp]").onclick=function(e){navigator.clipboard.writeText(d).then(function(){e.target.textContent="Copiado ✓"},function(){toast("Segure o texto para copiar")})}};
+/* 99: chama o app instalado pelo endereco interno dele (taxis99://). O destino vai junto, e a rua e copiada para o caso de o 99 ignorar.
+   No Android, sem o app instalado, o navegador cai sozinho na Play Store. */
+$("#n99").onclick=function(){var d="Av. João Fonseca de Albuquerque, 1260, Janga, Paulista",ua=navigator.userAgent,and=/android/i.test(ua),ios=/iphone|ipad|ipod/i.test(ua),e=encodeURIComponent,
+loja=and?"https://play.google.com/store/apps/details?id=com.taxis99":ios?"https://apps.apple.com/br/app/id553663691":"https://99app.com/passageiro/",
+q="call?dropoff_latitude="+LUGAR.ponto[0]+"&dropoff_longitude="+LUGAR.ponto[1]+"&dropoff_title="+e("Luau Vintage")+"&deep_link_product_id=316&client_id=MAP_123",
+app=and?"intent://"+q+"#Intent;scheme=taxis99;package=com.taxis99;S.browser_fallback_url="+e(loja)+";end":ios?"taxis99://"+q:loja;
+abrir('<h2>Ir de 99</h2><p class="sub">O 99 abre com o Luau como destino. Se ele não aparecer, cole o endereço em <b>Para onde vamos?</b> Ele já vai copiado.</p><div class="copia centro" style="font-family:inherit;font-size:16px;line-height:1.45;color:var(--txt);word-break:normal;text-wrap:balance">'+d+'</div><a class="btn" id="vai99" rel="noopener"'+(and||ios?'':' target="_blank"')+' href="'+esc(app)+'">Abrir o 99</a><button class="btn sec" data-cp>Só copiar o endereço</button><button class="btn sec" data-fecha>Voltar</button>'+(and||ios?'<p class="aviso centro">Não tem o 99? <a class="lnk" target="_blank" rel="noopener" href="'+loja+'">Baixar o app</a></p>':''));
+var copia=function(){return navigator.clipboard?navigator.clipboard.writeText(d):Promise.reject()};
+$("#vai99").onclick=function(){copia().catch(function(){})};
+$("#folha [data-cp]").onclick=function(x){var b=x.currentTarget;copia().then(function(){b.textContent="Copiado ✓"},function(){toast("Segure o texto para copiar")})}};
 function st(c,on){var h=c.horario,d=new Date(),hj=h.dias.indexOf(d.getDay())>=0&&d.getHours()<h.abre;$("#dot").classList.toggle("off",!on);$("#aberto").textContent=on?"Aberto agora, até "+h.fecha+"h":c.aberto==="nao"?"Fechado no momento":hj?"Abre hoje às "+h.abre+"h":"Fechado agora";$("#hor").textContent=textoHorario(h);if(c.capa)$("#capa").src=c.capa}
 rpc("lv_estado",{p_dev:null,p_ver:0}).then(function(r){st(r.cardapio.cfg,r.aberto)}).catch(function(){$("#dot").hidden=true;$("#aberto").textContent=""});
 history.replaceState({luau:0},"")})();
