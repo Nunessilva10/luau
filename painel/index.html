@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Painel do Luau</title>
+<meta name="description" content="Painel do Luau Vintage.">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#120d0a">
+<link rel="icon" href="../comum/icone-app-192.png" type="image/png">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="../comum/icone-app-192-cheio.png">
+<meta name="apple-mobile-web-app-title" content="Painel Luau">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Cinzel:wght@600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../comum/estilo.css?v=1">
+</head>
+<body>
+<section id="entrada" class="entrada"></section>
+<div class="painel">
+<div class="faixa topo" id="teste" hidden>Em teste: os pedidos ainda não valem</div>
+<div class="faixa topo" id="semrede" hidden>Sem internet <button>Tentar de novo</button></div>
+<main>
+  <section class="tela" id="t-fila"><div class="wrap"><h2>Pedidos</h2>
+    <div id="chamados"></div><div id="brasa"></div>
+    <div class="card" style="margin-top:0"><span class="titulo">Fila<span class="badge" id="bNovos">0</span></span><div id="fila"></div></div>
+    <div class="kpis"><div class="kpi"><b id="kAb">0</b><span>em aberto</span></div><div class="kpi"><b id="kEn">0</b><span>entregues hoje</span></div><div class="kpi"><b id="kTo">R$ 0</b><span>pedidos hoje</span></div></div>
+    <details class="card" id="dFim"><summary><span>Finalizados<span class="badge" id="nFim" hidden></span></span></summary><div id="fim"></div></details>
+  </div></section>
+  <section class="tela" id="t-avulso"><div class="wrap"><h2>Venda avulsa</h2><p class="sub">Para quem compra direto com você. Toque no que vendeu.</p><div id="avulso"></div></div></section>
+  <section class="tela" id="t-cardapio"><div class="wrap"><h2>Cardápio</h2>
+    <details class="card" open id="dEsg"><summary>O que tem hoje</summary><p class="aviso">Desligue o que acabou e o cardápio do cliente muda na hora.</p><div id="esg"></div></details>
+    <details class="card" id="dProd"><summary>Produtos e preços</summary><button class="btn sec" id="nItem">Adicionar item</button><div id="prod"></div></details>
+    <details class="card" id="dComp"><summary>Complementos</summary><p class="aviso">Aparecem quando o cliente escolhe o item.</p><button class="btn sec" id="nComp">Adicionar complemento</button><div id="comps"></div></details>
+    <details class="card" id="dQR"><summary>QR codes</summary><p class="aviso">O da mesa já leva o número. O geral é para quem compra sem mesa.</p><form id="qCria"><label for="qNome">Criar QR code para outra mesa</label><input id="qNome" maxlength="24" autocomplete="off" placeholder="Ex.: 12 ou Mesa da Varanda"><button class="btn">Criar QR code</button></form><div class="qrs" id="qrs"></div></details>
+  </div></section>
+  <section class="tela" id="t-vendas"><div class="wrap"><h2>Vendas</h2><div id="vendas"></div></div></section>
+  <section class="tela" id="t-ajustes"><div class="wrap"><h2>Ajustes</h2><p class="sub" id="quem"></p>
+    <div class="card" id="comeca" hidden><b class="titulo">O Luau está em modo de teste</b><p class="aviso">Quando as contas e os preços estiverem certos, comece a valer.</p><button class="btn">Começar de verdade</button></div>
+    <div class="card" id="abre"></div>
+    <details class="card" id="dPag"><summary>Pagamentos</summary><div id="pag"></div></details>
+    <details class="card" id="dFun"><summary>Horário e capa</summary><div id="fun"></div></details>
+    <details class="card" id="dEq"><summary>Equipe</summary><div id="equipe"></div></details>
+    <details class="card" id="dCli"><summary>Clientes e avaliações</summary><div id="clientes"></div></details>
+    <div class="card"><b class="titulo">Minha conta</b><button class="btn sec" id="mInstala">Instalar o painel neste aparelho</button><button class="btn sec" id="mAviso">Ativar avisos</button><button class="btn sec" id="mSenha">Trocar senha</button><button class="btn sec" id="mDuas">Verificação em duas etapas</button><button class="btn sec" id="mSai">Sair</button></div>
+  </div></section>
+</main>
+<footer>Feito pela <a class="rende" href="https://rendelab.com" target="_blank" rel="noopener">Rendelab</a></footer>
+<nav aria-label="Navegação" id="barra"><span id="bola" aria-hidden="true"></span><svg id="ondaSvg" preserveAspectRatio="none" aria-hidden="true"><path id="onda"/></svg><div>
+  <button data-ir="fila" id="nPai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6"/></svg><span>Pedidos</span><i class="badge" hidden></i></button>
+  <button data-ir="avulso"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20 19 4"/><circle cx="9" cy="16" r="1.6"/><circle cx="12" cy="12.5" r="1.6"/><circle cx="15" cy="9" r="1.6"/></svg><span>Avulso</span></button>
+  <button data-ir="cardapio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v16H5zM9 9h6M9 13h6"/></svg><span>Cardápio</span></button>
+  <button data-ir="vendas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 14v2M12 10v6M16 8v8"/></svg><span>Vendas</span></button>
+  <button data-ir="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Ajustes</span></button>
+</div></nav>
+</div>
+<button class="sino" id="sino"></button>
+<div class="toast" id="toast" role="status"></div>
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="folha" id="folha"></div></div>
+<script src="../comum/qrcode.js"></script>
+<script src="../comum/base.js?v=1"></script>
+<script src="painel.js?v=1"></script>
+</body></html>
