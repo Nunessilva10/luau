@@ -33,7 +33,7 @@ body{padding:0;display:flex;flex-direction:column}
 $("#onde").textContent=LUGAR.endereco;$("#abrerota").onclick=function(){var on=$("#chegar").classList.toggle("aberta");this.setAttribute("aria-expanded",on);$("#rotas").inert=!on;$("#dica").textContent=on?"Escolha por onde ir":"Waze, Google Maps, Uber ou 99"};["waze","maps","uber"].forEach(function(k){$("#"+k).href=LUGAR.rota[k]});$("#zap").href="https://wa.me/"+LUGAR.whats+"?text="+encodeURIComponent("Oi! Vim pelo link do Instagram.");
 /* 99: chama o app instalado pelo endereco interno dele (taxis99://). O destino vai junto, e a rua e copiada para o caso de o 99 ignorar.
    No Android, sem o app instalado, o navegador cai sozinho na Play Store. */
-$("#n99").onclick=function(){var d="Av. João Fonseca de Albuquerque, 1260, Janga, Paulista",ua=navigator.userAgent,and=/android/i.test(ua),ios=/iphone|ipad|ipod/i.test(ua),e=encodeURIComponent,
+$("#n99").onclick=function(){var d="Av. João Fonseca de Albuquerque, 1481, Janga, Paulista",ua=navigator.userAgent,and=/android/i.test(ua),ios=/iphone|ipad|ipod/i.test(ua),e=encodeURIComponent,
 loja=and?"https://play.google.com/store/apps/details?id=com.taxis99":ios?"https://apps.apple.com/br/app/id553663691":"https://99app.com/passageiro/",
 q="call?dropoff_latitude="+LUGAR.ponto[0]+"&dropoff_longitude="+LUGAR.ponto[1]+"&dropoff_title="+e("Luau Vintage")+"&deep_link_product_id=316&client_id=MAP_123",
 app=and?"intent://"+q+"#Intent;scheme=taxis99;package=com.taxis99;S.browser_fallback_url="+e(loja)+";end":ios?"taxis99://"+q:loja;
