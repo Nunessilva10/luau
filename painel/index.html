@@ -31,6 +31,7 @@
   <section class="tela" id="t-avulso"><div class="wrap"><h2>Venda avulsa</h2><p class="sub">Para quem compra direto com você. Toque no que vendeu.</p><div id="avulso"></div></div></section>
   <section class="tela" id="t-cardapio"><div class="wrap"><h2>Cardápio</h2>
     <details class="card" open id="dEsg"><summary>O que tem hoje</summary><p class="aviso">Desligue o que acabou e o cardápio do cliente muda na hora.</p><div id="esg"></div></details>
+    <details class="card" id="dDest"><summary>Destaques</summary><div id="dest"></div></details>
     <details class="card" id="dProd"><summary>Produtos e preços</summary><button class="btn sec" id="nItem">Adicionar item</button><div id="prod"></div></details>
     <details class="card" id="dComp"><summary>Complementos</summary><p class="aviso">Aparecem quando o cliente escolhe o item.</p><button class="btn sec" id="nComp">Adicionar complemento</button><div id="comps"></div></details>
     <details class="card" id="dQR"><summary>QR codes</summary><p class="aviso">O da mesa já leva o número. O geral é para quem compra sem mesa.</p><form id="qCria"><label for="qNome">Criar QR code para outra mesa</label><input id="qNome" maxlength="24" autocomplete="off" placeholder="Ex.: 12 ou Mesa da Varanda"><button class="btn">Criar QR code</button></form><div class="qrs" id="qrs"></div></details>
@@ -60,5 +61,5 @@
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div class="folha" id="folha"></div></div>
 <script src="../comum/qrcode.js"></script>
 <script src="../comum/base.js?v=1"></script>
-<script src="painel.js?v=1"></script>
+<script src="painel.js?v=2"></script>
 </body></html>

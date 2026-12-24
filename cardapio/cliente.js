@@ -46,7 +46,7 @@
   const mais = i => i.esgotado ? "" : (qtdItem(i.id) ? '<b class="tem">' + qtdItem(i.id) + "</b>" : "") + '<button class="soma" data-um="' + i.id + '" aria-label="Escolher ' + esc(i.nome) + '">+</button>';
   function pintaCardapio() {
     if (!E.cfg) { $("#menu").innerHTML = '<div class="card vazio"><b>Carregando o cardápio</b>Só um instante.</div>'; return }
-    const cats = E.cfg.categorias.filter(c => E.menu.some(i => i.cat === c)), dest = E.menu.filter(i => i.destaque);
+    const cats = E.cfg.categorias.filter(c => E.menu.some(i => i.cat === c)), dest = E.menu.filter(i => i.destaque).sort((a, b) => a.destaque - b.destaque);
     $("#menu").innerHTML = '<div class="barcat"><div class="cats">' + cats.map((c, n) => '<button class="cat' + (n ? "" : " on") + '" data-cat="' + n + '">' + esc(c) + "</button>").join("") + '</div><button class="lupa" id="lupa" aria-label="Buscar no cardápio">' + LUPA + "</button></div>" +
       (dest.length ? '<h3>Destaques da brasa</h3><div class="dest">' + dest.map(i => '<div class="dcard' + (i.esgotado ? " esgot" : "") + '"><button class="ver" data-ver="' + i.id + '"><img src="' + esc(foto(i)) + '" alt=""><span class="n">' + esc(i.nome) + '</span><span class="p">' + (i.esgotado ? "Esgotado" : fmt(i.preco)) + "</span></button>" + mais(i) + "</div>").join("") + "</div>" : "") +
       cats.map((c, n) => '<h3 id="c' + n + '">' + esc(c) + '</h3><div class="grade">' + E.menu.filter(i => i.cat === c).map(i =>
