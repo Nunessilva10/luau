@@ -198,12 +198,27 @@
     $("#folha [data-ok]").onclick = e => { const preco = num($("#ipreco").value), nome = $("#inome").value.trim(); if (!nome || !preco) return toast("Preencha nome e preço."); comBotao(e.currentTarget, async () => { await faz("item", { id: i && i.id, nome, preco, cat: $("#icat").value, obs: $("#iobs").value, foto: f, destaque: $("#idest").checked && !ehBebida($("#icat").value) }); fechar(); toast("Cardápio atualizado") }) };
     if (i) $("#folha [data-tira]").onclick = () => { abrir("<h2>Remover " + esc(i.nome) + '?</h2><p class="sub">Ele some do cardápio. As vendas antigas continuam no histórico.</p><button class="btn" data-fecha>Não, manter</button><button class="btn perigo" data-sim>Sim, remover</button>'); $("#folha [data-sim]").onclick = e => comBotao(e.currentTarget, async () => { await faz("item_apagar", { id: i.id }); fechar(); toast("Item removido") }) };
   }
-  /* o complemento pode valer para a categoria inteira ou so para itens escolhidos (ex.: so o pao de alho) */
+  /* o complemento pode valer para a categoria inteira ou so para itens escolhidos (ex.: so o pao de alho). Uma barrinha por categoria, uma aberta por vez */
   function editaComp(c) {
-    const n = c || { nome: "", cats: [], itens: [] }, cs = new Set(n.cats), is = new Set(n.itens);
-    abrir("<h2>" + (c ? "Editar complemento" : "Novo complemento") + '</h2><div class="dupla"><div><label for="cn">Nome</label><input id="cn" maxlength="40" value="' + esc(n.nome) + '"></div><div><label for="cp">Preço</label><input id="cp" inputmode="decimal" value="' + (c ? br(n.preco) : "") + '"></div></div><p class="aviso">Preço 0 aparece como grátis.</p><label>Vale para a categoria inteira</label><div class="ops">' + E.cfg.categorias.map(x => '<button class="op' + (cs.has(x) ? " on" : "") + '" data-cc="' + esc(x) + '">' + esc(x) + "</button>").join("") + '</div><label>Ou só para alguns itens</label><div class="ops">' + E.menu.map(i => '<button class="op' + (is.has(i.id) ? " on" : "") + '" data-ci="' + i.id + '">' + esc(i.nome) + "</button>").join("") + '</div><button class="btn" data-ok>Salvar</button><button class="btn sec" data-fecha>Voltar</button>' + (c ? '<p class="centro"><button class="tira" data-tira>Apagar complemento</button></p>' : ""));
-    const tg = (b, s, v) => { s.has(v) ? s.delete(v) : s.add(v); b.classList.toggle("on", s.has(v)) };
-    $$("[data-cc]").forEach(b => b.onclick = () => tg(b, cs, b.dataset.cc)); $$("[data-ci]").forEach(b => b.onclick = () => tg(b, is, +b.dataset.ci));
+    const n = c || { nome: "", cats: [], itens: [] }, cs = new Set(n.cats), is = new Set(n.itens), CS = E.cfg.categorias, da = x => E.menu.filter(i => i.cat === x), marcados = x => da(x).filter(i => is.has(i.id)).length,
+      curto = i => { const m = i.nome.match(new RegExp("^" + i.cat.replace(/s$/, "").replace(/\W/g, ".") + "s? (?:de )?(.+)$", "i")); return m ? m[1][0].toUpperCase() + m[1].slice(1) : i.nome };   // "Espetinho de frango" vira "Frango"
+    CS.forEach(x => cs.has(x) && da(x).forEach(i => is.delete(i.id)));   // com a categoria inteira marcada, item avulso dela nao faz diferenca
+    const abre = CS.find(x => cs.has(x) || marcados(x)) || CS[0];
+    abrir("<h2>" + (c ? "Editar complemento" : "Novo complemento") + '</h2><div class="dupla"><div><label for="cn">Nome</label><input id="cn" maxlength="40" value="' + esc(n.nome) + '"></div><div><label for="cp">Preço</label><input id="cp" inputmode="decimal" value="' + (c ? br(n.preco) : "") + '"></div></div><p class="aviso">Preço 0 aparece como grátis.</p><label>Onde ele aparece</label>' +
+      CS.map(x => '<details class="barra" data-bar="' + esc(x) + '"' + (x === abre ? " open" : "") + "><summary><span>" + esc(x) + '<small></small></span></summary><div class="ops"><button class="op" data-cc="' + esc(x) + '">Todos</button>' + da(x).map(i => '<button class="op" data-ci="' + i.id + '">' + esc(curto(i)) + "</button>").join("") + "</div></details>").join("") +
+      '<div class="rod fixo cfix"><button class="btn sec" data-fecha>Voltar</button><button class="btn" data-ok>Salvar</button>' + (c ? '<button class="tira" data-tira>Apagar complemento</button>' : "") + "</div>");
+    const bars = $$("#folha .barra"), pinta = () => bars.forEach(b => {
+      const x = b.dataset.bar, q = marcados(x), sm = b.querySelector("small"); sm.textContent = cs.has(x) ? "Todos" : q ? q + (q > 1 ? " itens" : " item") : "Nenhum"; sm.classList.toggle("on", cs.has(x) || q > 0);
+      b.querySelectorAll(".op").forEach(o => { const on = o.dataset.cc ? cs.has(x) : is.has(+o.dataset.ci); o.classList.toggle("on", on); o.setAttribute("aria-pressed", on) });
+    });
+    bars.forEach(b => {
+      const x = b.dataset.bar; b.querySelector("summary").onclick = () => bars.forEach(o => { if (o !== b) o.open = false });
+      b.querySelectorAll(".op").forEach(o => o.onclick = () => {
+        if (o.dataset.cc) { if (cs.has(x)) cs.delete(x); else { cs.add(x); da(x).forEach(i => is.delete(i.id)) } }
+        else { const id = +o.dataset.ci; cs.delete(x); is.has(id) ? is.delete(id) : is.add(id) }
+        pinta();
+      });
+    }); pinta();
     $("#folha [data-ok]").onclick = e => { const nome = $("#cn").value.trim(), preco = num($("#cp").value); if (!nome || preco === null) return toast("Preencha nome e preço. Se for grátis, escreva 0."); if (!cs.size && !is.size) return toast("Escolha onde ele aparece."); comBotao(e.currentTarget, async () => { await faz("comp", { id: c && c.id, nome, preco, cats: [...cs], itens: [...is] }); fechar(); toast("Complemento salvo") }) };
     if (c) $("#folha [data-tira]").onclick = () => confirma("Apagar " + c.nome + "?", "Ele some das opções do cliente.", "Sim, apagar", async () => { await faz("comp_apagar", { id: c.id }); fechar(); toast("Complemento apagado") });
   }

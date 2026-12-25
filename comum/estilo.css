@@ -380,3 +380,11 @@ button:disabled{opacity:.5;cursor:default}.indo{opacity:.6}
 .convapp{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translate(-50%,-180%);visibility:hidden;z-index:45;width:min(430px,calc(100% - 20px));display:flex;align-items:center;gap:11px;background:var(--papel);color:var(--tinta);border-radius:18px;padding:10px 6px 10px 11px;box-shadow:0 14px 34px #000b;transition:transform .45s cubic-bezier(.2,.9,.3,1.1),visibility .45s}
 .convapp.on{transform:translate(-50%,0);visibility:visible}.convapp img{width:44px;height:44px;border-radius:11px;flex:none}.convapp div{flex:1;min-width:0;line-height:1.25}.convapp b{display:block;font-size:15.5px}.convapp small{font-size:13px;opacity:.8}.convapp .vai{flex:none;min-height:42px;padding:0 14px;border-radius:99px;background:#2b1405;color:#fff;font-weight:700;font-size:14.5px}.convapp .x{flex:none;width:40px;height:44px;font-size:22px;color:var(--tinta);opacity:.7}
 footer .instapp{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;margin-bottom:4px}footer .instapp svg{width:18px;height:18px}
+/* barrinhas de categoria no complemento */
+.barra{border:1px solid #ffffff1c;border-radius:14px;margin-top:8px;background:#ffffff08}
+.barra summary{display:flex;justify-content:space-between;align-items:center;min-height:52px;padding:6px 14px;cursor:pointer;list-style:none;font-weight:700;font-size:16px}
+.barra summary::-webkit-details-marker{display:none}
+.barra summary::after{content:"+";color:var(--ambar);font-size:24px;line-height:1}.barra[open] summary::after{content:"−"}
+.barra small{margin-left:10px;font-weight:500;font-size:13px;color:var(--muted)}.barra small.on{color:var(--ambar)}
+.barra .ops{padding:2px 14px 14px}
+.cfix{flex-wrap:wrap}.cfix .tira{flex:1 0 100%;margin:0!important;min-height:32px}
