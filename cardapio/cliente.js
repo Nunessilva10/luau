@@ -312,7 +312,7 @@
   window.mudouInstala = pintaPedidos;
   function status() {
     if (!E.cfg) return; const h = E.cfg.horario, d = new Date(), abre = h.dias.includes(d.getDay()) && d.getHours() < h.abre;
-    $("#dot").classList.toggle("off", !E.aberto); $("#aberto").textContent = E.aberto ? "Aberto agora" : "Fechado" + (E.cfg.aberto === "nao" ? " no momento" : abre ? " · abre hoje às " + h.abre + "h" : ""); $("#teste").hidden = !E.teste; $("#capa").src = E.cfg.capa || IMG + "capa-2.jpg";
+    $("#dot").classList.toggle("off", !E.aberto); $("#aberto").textContent = E.aberto ? "Aberto agora" : "Fechado" + (E.cfg.aberto === "nao" ? " no momento" : abre ? " · abre hoje às " + h.abre + "h" : ""); $("#teste").hidden = !E.teste; $("#capa").src = E.cfg.capa || IMG + "capa-3.jpg";
   }
   $("#info").onclick = $("#nomeInfo").onclick = () => abrir("<h2>Luau Vintage Espetaria</h2><dl class='info'><dt>Funcionamento</dt><dd>" + (E.cfg ? textoHorario(E.cfg.horario) : "") + "</dd><dt>Onde fica</dt><dd>" + LUGAR.endereco + "</dd><dt>Bom saber</dt><dd>" + LUGAR.recado + "</dd></dl>" +
     '<div class="dois"><a class="btn sec" target="_blank" rel="noopener" href="' + LUGAR.rota.waze + '">Ir pelo Waze</a><a class="btn sec" target="_blank" rel="noopener" href="' + LUGAR.rota.maps + '">Google Maps</a></div><a class="btn sec" target="_blank" rel="noopener" href="https://wa.me/' + LUGAR.whats + '">Falar no WhatsApp</a><button class="btn" data-fecha>Fechar</button>');
