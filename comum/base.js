@@ -84,7 +84,7 @@ async function instalar(nome) {
   if (DENTRO) {
     let m = null; try { m = JSON.parse(localStorage.getItem("luau:mesa")) } catch (e) {}
     const cam = location.host + location.pathname + (m && m.qr && Date.now() - m.em < 432e5 ? "?mesa=" + encodeURIComponent(m.m) : "");
-    return abrir('<div class="centro"><img class="icoapp" src="../comum/icone-app-192.png" alt=""><h2>Abra no navegador do celular</h2><p class="sub">Você está dentro de outro aplicativo, e por aqui não dá para instalar.</p></div>' + (IOS ? "<ol class='guia'><li><span>Toque nos <b>três pontinhos</b> no canto da tela</span></li><li><span>Escolha <b>Abrir no navegador externo</b></span></li><li><span>Lá, toque de novo em <b>Instalar o app</b></span></li></ol>" : '<a class="btn" href="intent://' + esc(cam) + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent("https://" + cam) + ';end">Abrir no Chrome</a>') + '<button class="btn sec" data-fecha>Voltar</button>');
+    return abrir('<div class="centro"><img class="icoapp" src="' + ICOAPP + '" alt=""><h2>Abra no navegador do celular</h2><p class="sub">Você está dentro de outro aplicativo, e por aqui não dá para instalar.</p></div>' + (IOS ? "<ol class='guia'><li><span>Toque nos <b>três pontinhos</b> no canto da tela</span></li><li><span>Escolha <b>Abrir no navegador externo</b></span></li><li><span>Lá, toque de novo em <b>Instalar o app</b></span></li></ol>" : '<a class="btn" href="intent://' + esc(cam) + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent("https://" + cam) + ';end">Abrir no Chrome</a>') + '<button class="btn sec" data-fecha>Voltar</button>');
   }
   if (convite) { convite.prompt(); await convite.userChoice.catch(() => {}); convite = null; return }
   const ua = navigator.userAgent, ios = /iphone|ipad|ipod/i.test(ua), cel = ios || /android/i.test(ua), fox = /firefox|fxios/i.test(ua);
@@ -92,8 +92,9 @@ async function instalar(nome) {
     : cel ? ["Toque nos <b>três pontinhos</b> no canto do navegador", "Escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>", "Confirme"]
     : fox ? ["O Firefox do computador não instala sites", "Abra este endereço no <b>Chrome</b>, no <b>Edge</b> ou no celular"]
     : ["Clique no ícone de <b>instalar</b> na barra de endereço, do lado direito", "Confirme em <b>Instalar</b>"];
-  abrir('<div class="centro"><img class="icoapp" src="../comum/icone-app-192.png" alt=""><h2>' + nome + " na tela inicial</h2></div><ol class='guia'>" + passos.map(p => "<li><span>" + p + "</span></li>").join("") + '</ol><button class="btn" data-fecha>Entendi</button>');
+  abrir('<div class="centro"><img class="icoapp" src="' + ICOAPP + '" alt=""><h2>' + nome + " na tela inicial</h2></div><ol class='guia'>" + passos.map(p => "<li><span>" + p + "</span></li>").join("") + '</ol><button class="btn" data-fecha>Entendi</button>');
 }
+const ICOAPP = document.querySelector("link[rel=manifest]") && /\/painel\//.test(location.pathname) ? "../comum/icone-painel-192.png" : "../comum/icone-app-192.png";   // painel e cardapio com icones diferentes
 const podeAvisar = () => "Notification" in window && Notification.permission === "default";
 const avisoLigado = () => { let n = null; try { n = localStorage.getItem("luau:aviso") } catch (e) {} return "Notification" in window && Notification.permission === "granted" && n !== "nao" };
 /* liga e desliga os avisos deste aparelho. A permissao do navegador continua dada, o app so para de avisar */
@@ -107,7 +108,7 @@ async function trocaAviso() {
 async function pedeAviso() { const ok = await Notification.requestPermission().catch(() => "denied"); toast(ok === "granted" ? "Aviso ativado" : "O navegador não liberou os avisos."); return ok === "granted" }
 function notifica(t, corpo) {
   if (!avisoLigado()) return;
-  const o = { body: corpo, icon: "../comum/icone-app-192.png", tag: "luau", renotify: true, vibrate: [200, 100, 200] };
+  const o = { body: corpo, icon: ICOAPP, tag: "luau", renotify: true, vibrate: [200, 100, 200] };
   if (swReg && swReg.active) swReg.showNotification(t, o).catch(() => {}); else try { new Notification(t, o) } catch (e) {}
 }
 addEventListener("DOMContentLoaded", () => { if ($("#modal")) $("#modal").onclick = e => { if (e.target.id === "modal") fechar() } });
