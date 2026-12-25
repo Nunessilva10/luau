@@ -31,6 +31,8 @@
   }
   confereMesa();
   const escolheMesa = m => { form.mesa = m; gravar(":mesa", m ? { m, em: Date.now(), qr: false } : null) };
+  /* leu o QR errado ou mudou de lugar: volta a escolher na lista */
+  const trocaMesa = () => { escolheMesa(mesaQR === "avulso" ? "" : mesaQR); mesaQR = null; pintaChip(); pintaSacola(); pintaGarcom(); const s = tela === "garcom" ? $("#gmesa") : $("#fmesa"); if (s) s.focus() };
   const opcoesMesa = av => '<option value="">Escolha sua mesa</option>' + E.cfg.mesas.concat(av ? "avulso" : []).map(m => '<option value="' + esc(m) + '"' + (form.mesa === m ? " selected" : "") + ">" + (m === "avulso" ? "Vou retirar no balcão" : nomeMesa(m)) + "</option>").join("");
 
   const item = id => E.menu.find(i => i.id == id), extra = id => E.extras.find(e => e.id == id);
@@ -109,7 +111,7 @@
       (ops.length ? "<label>Como você prefere?</label><div class='ops'>" + ops.map(o => '<button class="op" data-op="' + esc(o) + '">' + esc(o) + "</button>").join("") + "</div>" : "") +
       (comps.length ? "<label id='lcomp'>Quer complementar? Escolha uma opção</label><div class='comps'>" + comps.map(e => '<button class="comp" aria-pressed="false" data-ex="' + e.id + '"><i></i><span>' + esc(e.nome) + "</span><b>" + (e.preco ? "+ " + fmt(e.preco) : "grátis") + "</b></button>").join("") + '<button class="comp nao" aria-pressed="false" data-nao><i></i><span>Não quero complemento</span></button></div>' : "") +
       '<label for="fobs">Observação (opcional)</label><input id="fobs" maxlength="100" placeholder="Escreva aqui se precisar">' +
-      '<div class="rod"><div class="step"><button class="mm" data-q="-1" aria-label="Menos um">−</button><span class="qt">1</span><button class="mm" data-q="1" aria-label="Mais um">+</button></div><button class="btn" data-add></button></div><button class="btn sec" data-fecha>Voltar ao cardápio</button>');
+      '<div class="rod fixo"><div class="step"><button class="mm" data-q="-1" aria-label="Menos um">−</button><span class="qt">1</span><button class="mm" data-q="1" aria-label="Mais um">+</button></div><button class="btn" data-add></button></div><button class="btn sec" data-fecha>Voltar ao cardápio</button>');
     const f = $("#folha"), liga = (b, v) => { b.classList.toggle("on", v); b.setAttribute("aria-pressed", v) };
     const upd = () => { f.querySelector(".qt").textContent = q; f.querySelector("[data-add]").textContent = "Adicionar · " + fmt(unit({ id: i.id, ex: [...ex] }) * q) };
     f.querySelectorAll("[data-ex]").forEach(b => b.onclick = () => { const e = +b.dataset.ex, t = ex.has(e); t ? ex.delete(e) : ex.add(e); liga(b, !t); nenhum = false; liga(f.querySelector("[data-nao]"), false); upd() });
@@ -131,7 +133,8 @@
 
   /* ---------- sacola ---------- */
   const NOTA = { pix: "Paga agora, pelo celular", cartao: "Paga agora, com crédito ou débito", dinheiro: "Paga no final, para a equipe", maquininha: "Paga no final, crédito ou débito" };
-  const metodos = () => Object.keys(METODOS).filter(m => E.cfg.metodos[m] && (m !== "cartao" || E.cartao));
+  const temPix = () => E.cfg.metodos.pix && E.pix_ok !== false;   // sem chave cadastrada, o Pix nem aparece
+  const metodos = () => Object.keys(METODOS).filter(m => E.cfg.metodos[m] && (m !== "cartao" || E.cartao) && (m !== "pix" || temPix()));
   function pintaSacola() {
     if (!E.cfg) return; limpaSacola(); const c = $("#sacola");
     if (!sacola.length) { c.innerHTML = '<div class="card vazio"><b>Sua sacola está vazia</b>Escolha o que quer no cardápio e volte aqui.<button class="btn" data-ir="cardapio">Ver o cardápio</button></div>'; return ligaIr(c) }
@@ -139,7 +142,7 @@
     c.innerHTML = '<div class="card">' + sacola.map((l, n) => { const i = item(l.id), ex = detalhe(l);
       return '<div class="linha"><div class="n">' + esc(i.nome) + "<small>" + fmt(unit(l) * l.qtd) + (ex ? " · " + esc(ex) : "") + '</small></div><button class="mm" data-l="' + n + '" data-d="-1" aria-label="Tirar um">−</button><span class="qt">' + l.qtd + '</span><button class="mm" data-l="' + n + '" data-d="1" aria-label="Mais um">+</button></div>' }).join("") +
       (E.separado && beb && com ? '<div class="parte"><span>Comidas</span><b>' + fmt(com) + '</b></div><div class="parte"><span>Bebidas</span><b>' + fmt(beb) + "</b></div>" : "") + '<div class="total"><span>Total</span><span>' + fmt(totSacola()) + "</span></div>" + (E.separado && beb && com ? '<p class="aviso">Comidas e bebidas são cobradas em dois pagamentos.</p>' : "") + "</div>" +
-      '<div class="card">' + (mesaQR ? '<div class="chipmesa" style="margin:0">' + nomeMesa(mesaQR) + '</div><p class="aviso">' + (mesaQR === "avulso" ? "Você retira no balcão. A gente chama pelo seu nome." : "Mudou de lugar? Escaneie o QR da nova mesa.") + "</p>" : '<label for="fmesa" style="margin-top:0">Em qual mesa você está?</label><select id="fmesa">' + opcoesMesa(true) + "</select>") +
+      '<div class="card">' + (mesaQR ? '<div class="chipmesa" style="margin:0">' + nomeMesa(mesaQR) + '</div><p class="aviso">' + (mesaQR === "avulso" ? "Você retira no balcão. A gente chama pelo seu nome." : "Não é essa mesa?") + ' <button class="trocam" data-trocam>' + (mesaQR === "avulso" ? "Estou em uma mesa" : "Trocar") + "</button></p>" : '<label for="fmesa" style="margin-top:0">Em qual mesa você está?</label><select id="fmesa">' + opcoesMesa(true) + "</select>") +
       (cad ? '<div class="meucad"><span><b>' + esc(cad.nome) + "</b>" + telBonito(cad.tel) + '</span><button id="editacad">Editar</button></div><input id="fnome" type="hidden" value="' + esc(form.nome) + '">' : '<label for="fnome">Seu nome</label><input id="fnome" maxlength="30" required autocomplete="given-name" value="' + esc(form.nome) + '">') +
       '<label for="fobsp">Observação do pedido (opcional)</label><textarea id="fobsp" rows="2" maxlength="200">' + esc(form.obs) + "</textarea>" +
       '<label id="lpaga">Como você quer pagar?</label><div class="paga" role="radiogroup" aria-labelledby="lpaga">' + ms.map(m => '<button role="radio" aria-checked="' + (form.metodo === m) + '" class="' + (form.metodo === m ? "on" : "") + '" data-met="' + m + '"><b>' + METODOS[m] + "</b><small>" + NOTA[m] + "</small></button>").join("") + "</div>" +
@@ -148,6 +151,7 @@
     c.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { const l = sacola[+b.dataset.l]; l.qtd = Math.min(30, l.qtd + +b.dataset.d); mudouSacola() });
     c.querySelectorAll("[data-met]").forEach(b => b.onclick = () => { form.metodo = b.dataset.met; gravar(":metodo", form.metodo); c.querySelectorAll("[data-met]").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", x === b) }) });
     $("#fnome").oninput = e => form.nome = e.target.value; $("#fobsp").oninput = e => form.obs = e.target.value;
+    if (c.querySelector("[data-trocam]")) c.querySelector("[data-trocam]").onclick = trocaMesa;
     if ($("#fmesa")) $("#fmesa").onchange = e => { escolheMesa(e.target.value); pintaChip(); pintaGarcom() };
     $("#enviar").onclick = enviar; if ($("#editacad")) $("#editacad").onclick = () => cadastro(); ligaIr(c);
   }
@@ -206,7 +210,7 @@
     const fim = '<button class="btn sec" data-fecha>Pagar depois</button>', passa = () => { if (eu === vez && aberta()) pagar(id, metodo) };
     let relogio; const vigia = () => { relogio = setInterval(async () => { if (document.hidden) return; try { const r = await servidor({ acao: "conferir", dev, cobr: c.id }); if (r.paga) { clearInterval(relogio); await sync(); passa() } } catch (e) {} }, 6000) };
     if (metodo === "cartao") {
-      if (!c.auto) { abrir(topo + '<p class="aviso centro">O cartão pelo celular não está disponível para ' + (GRUPOS[c.grupo] || "").toLowerCase() + ". Use o Pix ou pague no final.</p>" + (E.cfg.metodos.pix ? '<button class="btn" data-pix>Pagar com Pix</button>' : "") + fim); if ($("#folha [data-pix]")) $("#folha [data-pix]").onclick = () => pagar(id, "pix"); return }
+      if (!c.auto) { abrir(topo + '<p class="aviso centro">O cartão pelo celular não está disponível para ' + (GRUPOS[c.grupo] || "").toLowerCase() + ". Use o Pix ou pague no final.</p>" + (temPix() ? '<button class="btn" data-pix>Pagar com Pix</button>' : "") + fim); if ($("#folha [data-pix]")) $("#folha [data-pix]").onclick = () => pagar(id, "pix"); return }
       abrir(topo + '<p class="aviso centro">Você digita o cartão na página segura do Mercado Pago e volta para cá.</p><button class="btn" data-vai>Ir para o pagamento</button>' + fim); aoFechar = () => clearInterval(relogio); vigia();
       $("#folha [data-vai]").onclick = e => comBotao(e.currentTarget, async () => { const r = await servidor({ acao: "pagar", metodo: "cartao", dev, cobr: c.id, volta: location.origin + location.pathname + "#pedidos" }); location.href = r.link }); return;
     }
@@ -237,7 +241,7 @@
     if (p.st === 4) return '<p class="aviso">' + (p.quem === "cliente" ? "Você cancelou este pedido." : "Cancelado pelo Luau. Fale com a equipe.") + "</p>" + p.cobr.filter(c => /^devol/.test(c.st)).map(c => '<div class="parte"><span>' + GRUPOS[c.grupo] + " · " + fmt(c.valor) + '</span><span class="pg ' + STC[c.st][1] + '">' + STC[c.st][0] + "</span></div>").join("");
     const falta = deve(p), t = falta.reduce((a, c) => a + c.valor, 0);
     return p.cobr.map(c => '<div class="parte"><span>' + (p.cobr.length > 1 ? GRUPOS[c.grupo] : "Total") + " · " + fmt(c.valor) + '</span><span class="pg ' + STC[c.st][1] + '">' + (c.st === "aberta" && !/pix|cartao/.test(p.metodo) ? METODOS[p.metodo] + ", no final" : STC[c.st][0]) + "</span></div>").join("") +
-      (falta.length ? '<div class="pagabt">' + (E.cfg.metodos.pix ? '<button class="mini" data-pagar="' + p.id + '|pix">Pagar com Pix · ' + fmt(t) + "</button>" : "") + (E.cartao && E.cfg.metodos.cartao ? '<button class="mini sec" data-pagar="' + p.id + '|cartao">Cartão pelo celular</button>' : "") + "</div>" : "");
+      (falta.length ? '<div class="pagabt">' + (temPix() ? '<button class="mini" data-pagar="' + p.id + '|pix">Pagar com Pix · ' + fmt(t) + "</button>" : "") + (E.cartao && E.cfg.metodos.cartao ? '<button class="mini sec" data-pagar="' + p.id + '|cartao">Cartão pelo celular</button>' : "") + "</div>" : "");
   }
   function cancela(id) {
     const p = doPed(id); if (!p) return; if (p.st !== 0) return toast("O pedido já entrou em produção.");
@@ -250,12 +254,12 @@
       (p.st < 4 ? '<div class="passos">' + [0, 1, 3].map(n => '<span class="' + (n <= p.st ? "on" : "") + (n === p.st && n < 3 ? " agora" : "") + '"><i></i>' + ST[n] + "</span>").join("") + "</div>" + lugarFila(p) : "") + lista(p) + contaPed(p) + (p.st === 3 ? avalia(p) : "") +
       (p.st === 0 ? '<div class="desistir"><button data-cancela="' + p.id + '">Cancelar pedido</button><span>Só até entrar em produção</span></div>' : p.st === 1 && p.mesa !== "avulso" ? '<p class="aviso">Já está sendo preparado, não dá mais para cancelar. Precisa de algo? <button class="lnk" data-ir="garcom">Chame o garçom</button></p>' : "") + "</div>").join("")
       : '<div class="card vazio"><b>Nenhum pedido ainda</b>Quando você pedir, o andamento aparece aqui.</div>') +
-      (l.some(p => p.st < 3) ? cartaoAviso() : "") + (l.length && !cad ? '<button class="btn sec" id="fazcad">Deixar meu nome e WhatsApp</button>' : "") + '<button class="btn sec" data-ir="cardapio">Voltar ao cardápio</button>' + (l.length ? btnInsta : "");
+      (l.some(p => p.st < 3) ? cartaoAviso() : "") + (avisoLigado() || "Notification" in window && Notification.permission === "granted" ? '<p class="aviso centro">Avisos ' + (avisoLigado() ? "ligados" : "desligados") + ' neste celular. <button class="trocam" id="trocaav">' + (avisoLigado() ? "Desligar" : "Ligar") + "</button></p>" : "") + (l.length && !cad ? '<button class="btn sec" id="fazcad">Deixar meu nome e WhatsApp</button>' : "") + '<button class="btn sec" data-ir="cardapio">Voltar ao cardápio</button>' + (l.length ? btnInsta : "");
     ligaIr(c); c.querySelectorAll("[data-pagar]").forEach(b => b.onclick = () => pagar(...b.dataset.pagar.split("|"))); c.querySelectorAll("[data-cancela]").forEach(b => b.onclick = () => cancela(b.dataset.cancela));
     c.querySelectorAll("[data-est]").forEach(b => b.onclick = () => { const [id, n] = b.dataset.est.split("|"); rasc[id] = { n: +n, c: (rasc[id] || {}).c || "" }; pintaPedidos() });
     c.querySelectorAll("[data-com]").forEach(t => t.oninput = () => rasc[t.dataset.com].c = t.value);
     c.querySelectorAll("[data-avaliar]").forEach(b => b.onclick = () => comBotao(b, async () => { const id = b.dataset.avaliar, x = rasc[id]; await rpc("lv_avaliar", { p_dev: dev, p_id: id, p_nota: x.n, p_coment: x.c.trim() }); delete rasc[id]; await sync(); toast("Obrigado pela avaliação!") }));
-    if ($("#fazcad")) $("#fazcad").onclick = () => cadastro(); if ($("#instalar")) $("#instalar").onclick = () => instalar("Luau"); if ($("#avisar")) $("#avisar").onclick = async () => { await pedeAviso(); pintaPedidos() };
+    if ($("#fazcad")) $("#fazcad").onclick = () => cadastro(); if ($("#instalar")) $("#instalar").onclick = () => instalar("Luau"); if ($("#trocaav")) $("#trocaav").onclick = async () => { await trocaAviso(); pintaPedidos() }; if ($("#avisar")) $("#avisar").onclick = async () => { await pedeAviso(); pintaPedidos() };
   }
   function cartaoAviso() {
     if (instalado() && !podeAvisar()) return "";
@@ -269,9 +273,10 @@
       c.innerHTML = '<div class="card centro chamando' + (ab.ok ? " vem" : "") + '"><div class="onda"><img src="../comum/agua-viva.png" alt=""></div><h2>' + (ab.ok ? "O garçom está a caminho" : "Chamado enviado") + '</h2><p class="sub">' + (ab.ok ? "O Luau viu seu chamado e já está indo até você." : "O Luau recebeu e responde aqui.") + "<br>" + nomeMesa(ab.mesa) + " · " + esc(ab.motivo) + " · " + hora(ab.em) + '</p><button class="btn sec" id="desiste">' + (ab.ok ? "Já fui atendido" : "Não preciso mais") + "</button></div>";
       $("#desiste").onclick = e => comBotao(e.currentTarget, async () => { await rpc("lv_chamado_fim", { p_dev: dev }); await sync(); toast(ab.ok ? "Que bom! Se precisar, é só chamar." : "Chamado cancelado") }); return;
     }
-    if (noBalcao) { c.innerHTML = '<div class="card vazio"><b>Você está no balcão</b>Fale direto com a equipe. Se sentar em uma mesa, escaneie o QR dela.</div>'; return }
-    c.innerHTML = (mesaQR ? "" : '<label for="gmesa">Em qual mesa você está?</label><select id="gmesa">' + opcoesMesa(false) + "</select>") +
+    if (noBalcao) { c.innerHTML = '<div class="card vazio"><b>Você está no balcão</b>Fale direto com a equipe. Se sentou em uma mesa, <button class="trocam" data-trocam>escolha qual</button></div>'; c.querySelector("[data-trocam]").onclick = trocaMesa; return }
+    c.innerHTML = (mesaQR ? '<p class="aviso centro">Você está na <b>' + nomeMesa(mesaQR) + '</b>. <button class="trocam" data-trocam>Trocar</button></p>' : '<label for="gmesa">Em qual mesa você está?</label><select id="gmesa">' + opcoesMesa(false) + "</select>") +
       '<div class="motivos">' + MOTIVOS.map(([t, d]) => '<button data-mot="' + t + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg>' + t + "</button>").join("") + "</div>";
+    if (c.querySelector("[data-trocam]")) c.querySelector("[data-trocam]").onclick = trocaMesa;
     if ($("#gmesa")) $("#gmesa").onchange = e => { escolheMesa(e.target.value); pintaChip(); pintaSacola() };
     c.querySelectorAll("[data-mot]").forEach(b => b.onclick = () => { const mesa = mesaQR || form.mesa; if (!mesa || mesa === "avulso") { $("#gmesa").focus(); return toast("Escolha sua mesa para o garçom te achar.") }
       comBotao(b, async () => { await rpc("lv_chamar", { p_dev: dev, p_mesa: mesa, p_motivo: b.dataset.mot }); await sync() }) });
@@ -290,7 +295,8 @@
   async function sync() {
     const r = await rpc("lv_estado", { p_dev: dev, p_ver: E.cfg ? E.ver : 0 }), antes = E.pedidos, ch = E.chamado, cara = JSON.stringify([r.ver, r.aberto, r.pedidos, r.chamado]);
     if (r.cardapio) { Object.assign(E, r.cardapio, { ver: r.ver }); const { pedidos, chamado, aberto, ...g } = E; gravar(":cardapio", g) }
-    E.aberto = r.aberto; E.pedidos = r.pedidos; E.chamado = r.chamado; $("#semrede").hidden = true; if (!olhar) { clearTimeout(prox); prox = setTimeout(gira, ritmo()) }
+    E.aberto = r.aberto; E.pedidos = r.pedidos; E.chamado = r.chamado; $("#semrede").hidden = true;
+    const mudou = E.pedidos.find(p => p.st < 3 && antes.some(a => a.id === p.id && a.mesa !== p.mesa)); if (mudou) { gravar(":mesa", { m: mudou.mesa, em: Date.now(), qr: false }); toast("O Luau passou seu pedido para: " + textoMesa(mudou.mesa)) } if (!olhar) { clearTimeout(prox); prox = setTimeout(gira, ritmo()) }
     if (cara === ultimo) return; ultimo = cara; if (confereMesa()) pintaChip();
     if (r.cardapio) mudouSacola(); pinta(!!r.cardapio); if (!primeira) novidades(antes, ch); primeira = false;
   }

@@ -369,3 +369,10 @@ button:disabled{opacity:.5;cursor:default}.indo{opacity:.6}
 .avi em{position:absolute;right:48px;bottom:8px;font-style:normal;font-weight:700;font-size:18px}.avi .tirar{position:absolute;right:4px;bottom:0;width:42px;height:42px;font-size:24px;line-height:1;color:var(--papel)}
 @media(min-width:760px){.painel .wrap{max-width:760px}.avg{grid-template-columns:repeat(3,1fr)}.qrs{grid-template-columns:repeat(4,1fr)}}
 .parte>span:first-child{white-space:nowrap}.parte .pg{text-align:right}
+/* o botao de adicionar acompanha a rolagem e para no lugar dele no fim da ficha */
+.rod.fixo{position:sticky;bottom:calc(-22px - env(safe-area-inset-bottom));z-index:2;margin:18px -18px 0;padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:#1d140e;box-shadow:0 -14px 18px -8px #1d140e}
+.trocam{font-weight:700;text-decoration:underline;text-underline-offset:3px;color:var(--ambar);min-height:36px;padding:0 4px}
+.clib{flex:1;min-width:0;text-align:left}.cli .clib span{display:block;font-size:15px}
+.conta-r{padding:12px 0;border-bottom:1px solid #ffffff10}.conta-r:last-child{border:0}.conta-r>div{display:flex;justify-content:space-between;gap:10px;font-size:14.5px;color:var(--muted);padding:3px 0}.conta-r>div:first-child{font-size:16px;font-weight:700;color:var(--txt)}.conta-r>div:first-child b{color:var(--ambar)}
+.rank.sub{margin:12px 0 0 12px}.tot-g{display:flex;justify-content:space-between;margin-top:16px;font-weight:700;font-size:16px}
+.corte{position:fixed;inset:0;z-index:80;background:#0c0806;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:18px;overflow:auto}.corte h2{margin:0}.corte canvas{border-radius:16px;touch-action:none;cursor:grab;max-width:100%;box-shadow:0 0 0 2px var(--ambar)}.corte p{margin:0;text-align:center;max-width:360px}.corte .cx{width:min(360px,100%)}.corte input[type=range]{width:100%;accent-color:var(--ambar);padding:0;height:34px}

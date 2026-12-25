@@ -86,9 +86,18 @@ async function instalar(nome) {
   abrir('<div class="centro"><img class="icoapp" src="../comum/icone-app-192.png" alt=""><h2>' + nome + " na tela inicial</h2></div><ol class='guia'>" + passos.map(p => "<li><span>" + p + "</span></li>").join("") + '</ol><button class="btn" data-fecha>Entendi</button>');
 }
 const podeAvisar = () => "Notification" in window && Notification.permission === "default";
+const avisoLigado = () => { let n = null; try { n = localStorage.getItem("luau:aviso") } catch (e) {} return "Notification" in window && Notification.permission === "granted" && n !== "nao" };
+/* liga e desliga os avisos deste aparelho. A permissao do navegador continua dada, o app so para de avisar */
+async function trocaAviso() {
+  const poe = v => { try { v ? localStorage.setItem("luau:aviso", v) : localStorage.removeItem("luau:aviso") } catch (e) {} };
+  if (avisoLigado()) { poe("nao"); return toast("Avisos desligados neste aparelho") }
+  if (Notification.permission === "granted") { poe(""); return toast("Avisos ligados neste aparelho") }
+  if (Notification.permission === "denied") return abrir('<h2>Avisos bloqueados</h2><p class="sub">Este navegador está bloqueando os avisos. Para liberar, toque no cadeado ao lado do endereço (ou nas informações do app), abra <b>Notificações</b> e escolha <b>Permitir</b>. Depois volte aqui.</p><button class="btn" data-fecha>Entendi</button>');
+  poe(""); await pedeAviso();
+}
 async function pedeAviso() { const ok = await Notification.requestPermission().catch(() => "denied"); toast(ok === "granted" ? "Aviso ativado" : "O navegador não liberou os avisos."); return ok === "granted" }
 function notifica(t, corpo) {
-  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  if (!avisoLigado()) return;
   const o = { body: corpo, icon: "../comum/icone-app-192.png", tag: "luau", renotify: true, vibrate: [200, 100, 200] };
   if (swReg && swReg.active) swReg.showNotification(t, o).catch(() => {}); else try { new Notification(t, o) } catch (e) {}
 }
