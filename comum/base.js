@@ -73,10 +73,19 @@ function ligaIr(el) { el.querySelectorAll("[data-ir]").forEach(b => b.onclick = 
 async function comBotao(b, f) { if (b.disabled) return; const h = b.innerHTML; b.disabled = true; b.classList.add("indo"); try { return await f() } catch (e) { toast(msgErro(e)); if (typeof depoisDoErro === "function") depoisDoErro(e) } finally { b.disabled = false; b.classList.remove("indo"); if (!b.innerHTML) b.innerHTML = h } }
 function svgQR(t) { const q = qrcode(0, "M"); q.addData(t); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) }
 let swReg = null, convite = null;
+/* o navegador de dentro do Instagram, do Facebook e do TikTok nao instala nada: precisa abrir no navegador do celular */
+const UA = navigator.userAgent, IOS = /iphone|ipad|ipod/i.test(UA), CELULAR = IOS || /android/i.test(UA), DENTRO = /Instagram|FBAN|FBAV|FB_IAB|musical_ly|TikTok/i.test(UA);
 const instalado = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 if ("serviceWorker" in navigator && document.querySelector("link[rel=manifest]")) navigator.serviceWorker.register("sw.js").then(x => swReg = x).catch(() => {});
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); convite = e; if (typeof mudouInstala === "function") mudouInstala() });
+addEventListener("appinstalled", () => { convite = null; try { localStorage.setItem("luau:inst" + location.pathname, "1") } catch (e) {} toast("Pronto! O ícone já está na tela inicial."); if (typeof mudouInstala === "function") mudouInstala() });
+const jaInstalou = () => { try { return !convite && !!localStorage.getItem("luau:inst" + location.pathname) } catch (e) { return false } };
 async function instalar(nome) {
+  if (DENTRO) {
+    let m = null; try { m = JSON.parse(localStorage.getItem("luau:mesa")) } catch (e) {}
+    const cam = location.host + location.pathname + (m && m.qr && Date.now() - m.em < 432e5 ? "?mesa=" + encodeURIComponent(m.m) : "");
+    return abrir('<div class="centro"><img class="icoapp" src="../comum/icone-app-192.png" alt=""><h2>Abra no navegador do celular</h2><p class="sub">Você está dentro de outro aplicativo, e por aqui não dá para instalar.</p></div>' + (IOS ? "<ol class='guia'><li><span>Toque nos <b>três pontinhos</b> no canto da tela</span></li><li><span>Escolha <b>Abrir no navegador externo</b></span></li><li><span>Lá, toque de novo em <b>Instalar o app</b></span></li></ol>" : '<a class="btn" href="intent://' + esc(cam) + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent("https://" + cam) + ';end">Abrir no Chrome</a>') + '<button class="btn sec" data-fecha>Voltar</button>');
+  }
   if (convite) { convite.prompt(); await convite.userChoice.catch(() => {}); convite = null; return }
   const ua = navigator.userAgent, ios = /iphone|ipad|ipod/i.test(ua), cel = ios || /android/i.test(ua), fox = /firefox|fxios/i.test(ua);
   const passos = ios ? ["Toque em <b>Compartilhar</b> (o quadrado com a seta para cima)", "Escolha <b>Adicionar à Tela de Início</b>", "Abra pelo ícone novo"]

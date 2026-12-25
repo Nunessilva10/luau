@@ -262,8 +262,8 @@
     if ($("#fazcad")) $("#fazcad").onclick = () => cadastro(); if ($("#instalar")) $("#instalar").onclick = () => instalar("Luau"); if ($("#trocaav")) $("#trocaav").onclick = async () => { await trocaAviso(); pintaPedidos() }; if ($("#avisar")) $("#avisar").onclick = async () => { await pedeAviso(); pintaPedidos() };
   }
   function cartaoAviso() {
-    if (instalado() && !podeAvisar()) return "";
-    return '<div class="card convite"><img src="../comum/icone-app-192.png" alt=""><div><b>Tenha o Luau na tela inicial</b><p>' + (podeAvisar() ? "Com o aviso ligado, a gente te chama enquanto o app estiver aberto." : "Na próxima vez, é só tocar no ícone.") + "</p></div>" + (instalado() ? "" : '<button class="mini" id="instalar">Instalar no celular</button>') + (podeAvisar() ? '<button class="mini sec" id="avisar">Ativar aviso</button>' : "") + "</div>";
+    const pode = !instalado() && !jaInstalou() && !IOS; if (!pode && !podeAvisar()) return "";   // no iPhone o app instalado abre zerado, sem o pedido em andamento
+    return '<div class="card convite"><img src="../comum/icone-app-192.png" alt=""><div><b>Tenha o Luau na tela inicial</b><p>' + (podeAvisar() ? "Com o aviso ligado, a gente te chama enquanto o app estiver aberto." : "Na próxima vez, é só tocar no ícone.") + "</p></div>" + (pode ? '<button class="mini" id="instalar">Instalar no celular</button>' : "") + (podeAvisar() ? '<button class="mini sec" id="avisar">Ativar aviso</button>' : "") + "</div>";
   }
 
   /* ---------- chamar o garcom ---------- */
@@ -315,7 +315,16 @@
     $("#nSac").classList.toggle("cheia", q > 0 && tela !== "sacola"); $("#nSac span").textContent = q ? fmt(totSacola()) : "Sacola";
     if (q > qAntes) { const s = $("#nSac svg"); s.classList.remove("pula"); void s.getBoundingClientRect(); s.classList.add("pula") } qAntes = q; moveBarra();
   }
-  window.mudouInstala = pintaPedidos;
+  /* instalar: linha discreta no rodape sempre, e um convite no topo depois de um tempo de uso, sem atrapalhar pedido aberto */
+  const pintaInstala = window.mudouInstala = () => { const v = !instalado() && !jaInstalou() && !olhar; $("#instapp").hidden = $("#instbr").hidden = !v; if (!v) $("#convapp").classList.remove("on"); pintaPedidos() };
+  let uso = 0;
+  const podeConvidar = () => { const g = ler(":convapp", { n: 0, em: 0 }); return CELULAR && !DENTRO && !instalado() && !jaInstalou() && (convite || IOS) && g.n < 3 && Date.now() - g.em > 14 * 864e5 };
+  function convida() {
+    if (olhar || aberta() || buscando || tela === "sacola" || E.pedidos.some(p => p.st < 3) || E.chamado || qtdSacola() || !podeConvidar()) return;
+    gravar(":convapp", { n: ler(":convapp", { n: 0 }).n + 1, em: Date.now() }); $("#convapp").classList.add("on");
+  }
+  setInterval(() => { if (!document.hidden && ++uso >= 9) convida() }, 5000);   // 45 segundos de tela ligada
+  $("#instapp").onclick = () => instalar("Luau"); $("#convapp .x").onclick = () => $("#convapp").classList.remove("on"); $("#convapp .vai").onclick = () => { $("#convapp").classList.remove("on"); instalar("Luau") };
   function status() {
     if (!E.cfg) return; const h = E.cfg.horario, d = new Date(), abre = h.dias.includes(d.getDay()) && d.getHours() < h.abre;
     $("#dot").classList.toggle("off", !E.aberto); $("#aberto").textContent = E.aberto ? "Aberto agora" : "Fechado" + (E.cfg.aberto === "nao" ? " no momento" : abre ? " · abre hoje às " + h.abre + "h" : ""); $("#teste").hidden = !E.teste; $("#capa").src = E.cfg.capa || IMG + "capa-3.jpg";
@@ -327,6 +336,6 @@
   function pinta(tudo) { status(); if (tudo && !digitando()) pintaSacola(); else if ($("#enviar") && !digitando()) pintaSacola(); pintaPedidos(); pintaGarcom(); pintaNav() }
 
   history.replaceState({ luau: 0 }, ""); ligaIr(document.querySelector("nav")); $("#semrede button").onclick = gira;
-  pintaCardapio(); pintaChip(); pinta(true); ir(location.hash === "#pedidos" ? "pedidos" : "cardapio"); if (location.hash) history.replaceState(history.state, "", location.pathname + location.search);
+  pintaInstala(); pintaCardapio(); pintaChip(); pinta(true); ir(location.hash === "#pedidos" ? "pedidos" : "cardapio"); if (location.hash) history.replaceState(history.state, "", location.pathname + location.search);
   if (olhar) sync().catch(() => { $("#semrede").hidden = !!E.cfg }); else gira();
 })();

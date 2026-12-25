@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Luau Vintage">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Cinzel:wght@600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../comum/estilo.css?v=2">
+<link rel="stylesheet" href="../comum/estilo.css?v=3">
 <style>.capa{height:clamp(280px,34vw,360px)}</style></head>
 <body data-v="B">
 <div class="faixa topo" id="teste" hidden>Em teste: os pedidos ainda não valem</div>
@@ -41,7 +41,7 @@
 
 </main>
 
-<footer>
+<footer><button class="instapp" id="instapp" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.500" width="12" height="19" rx="2.500"/><path d="M12 7v7M9 11.500l3 3 3-3"/></svg>Instalar o app do Luau</button><br id="instbr" hidden>
   Luau Vintage Espetaria · Orla do Janga, Paulista, PE<br>
   <a href="https://www.instagram.com/luauvintageespetaria/" target="_blank" rel="noopener">@luauvintageespetaria</a><br>
   Feito pela <a class="rende" href="https://rendelab.com" target="_blank" rel="noopener">Rendelab</a>
@@ -58,11 +58,12 @@
   <div class="campo"><div class="caixa"><span id="resto" aria-hidden="true"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="q" type="search" placeholder="O que você quer?" aria-label="O que você procura?" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" maxlength="40"><button id="limpaq" aria-label="Limpar" hidden>×</button></div><button id="fechaq">Fechar</button></div>
   <div id="achados" aria-live="polite"></div>
 </div>
+<div class="convapp" id="convapp" role="region" aria-label="Instalar o app"><img src="../comum/icone-app-192.png" alt=""><div><b>Instale o Luau</b><small>Abre direto da tela inicial</small></div><button class="vai">Instalar</button><button class="x" aria-label="Agora não">×</button></div>
 <div class="toast" id="toast" role="status"></div>
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div class="folha" id="folha"></div></div>
 
 <script src="../comum/qrcode.js"></script>
-<script src="../comum/base.js?v=2"></script>
-<script src="cliente.js?v=6"></script>
+<script src="../comum/base.js?v=3"></script>
+<script src="cliente.js?v=7"></script>
 </body>
 </html>
