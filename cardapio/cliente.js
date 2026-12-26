@@ -295,7 +295,7 @@
   async function sync() {
     const r = await rpc("lv_estado", { p_dev: dev, p_ver: E.cfg ? E.ver : 0 }), antes = E.pedidos, ch = E.chamado, cara = JSON.stringify([r.ver, r.aberto, r.pedidos, r.chamado]);
     if (r.cardapio) { Object.assign(E, r.cardapio, { ver: r.ver }); const { pedidos, chamado, aberto, ...g } = E; gravar(":cardapio", g) }
-    E.aberto = r.aberto; E.pedidos = r.pedidos; E.chamado = r.chamado; $("#semrede").hidden = true;
+    E.aberto = r.aberto; veio = true; E.pedidos = r.pedidos; E.chamado = r.chamado; $("#semrede").hidden = true;
     const mudou = E.pedidos.find(p => p.st < 3 && antes.some(a => a.id === p.id && a.mesa !== p.mesa)); if (mudou) { gravar(":mesa", { m: mudou.mesa, em: Date.now(), qr: false }); toast("O Luau passou seu pedido para: " + textoMesa(mudou.mesa)) } if (!olhar) { clearTimeout(prox); prox = setTimeout(gira, ritmo()) }
     if (cara === ultimo) return; ultimo = cara; if (confereMesa()) pintaChip();
     if (r.cardapio) mudouSacola(); pinta(!!r.cardapio); if (!primeira) novidades(antes, ch); primeira = false;
@@ -325,8 +325,15 @@
   }
   setInterval(() => { if (!document.hidden && ++uso >= 9) convida() }, 5000);   // 45 segundos de tela ligada
   $("#instapp").onclick = () => instalar("Luau"); $("#convapp .x").onclick = () => $("#convapp").classList.remove("on"); $("#convapp .vai").onclick = () => { $("#convapp").classList.remove("on"); instalar("Luau") };
+  /* casa fechada e opcao ligada no painel: some o adicionar e a sacola. Pedidos e garcom continuam, para quem ainda esta na mesa */
+  let veio = false;
+  function trava() {
+    const t = veio && !olhar && !E.aberto && !E.teste && !!E.cfg.olhar, b = document.body; $("#sofechado").textContent = t ? "O Luau está fechado para pedidos agora. " + textoHorario(E.cfg.horario) + ". Fique à vontade para ver o cardápio." : "";
+    if (b.classList.contains("trava") === t) return; b.classList.toggle("trava", t);
+    if (t && tela === "sacola") { ir("cardapio"); toast("O Luau fechou para pedidos agora.") }
+  }
   function status() {
-    if (!E.cfg) return; const h = E.cfg.horario, d = new Date(), abre = h.dias.includes(d.getDay()) && d.getHours() < h.abre;
+    if (!E.cfg) return; trava(); const h = E.cfg.horario, d = new Date(), abre = h.dias.includes(d.getDay()) && d.getHours() < h.abre;
     $("#dot").classList.toggle("off", !E.aberto); $("#aberto").textContent = E.aberto ? "Aberto agora" : "Fechado" + (E.cfg.aberto === "nao" ? " no momento" : abre ? " · abre hoje às " + h.abre + "h" : ""); $("#teste").hidden = !E.teste; $("#capa").src = E.cfg.capa || IMG + "capa-3.jpg";
   }
   $("#info").onclick = $("#nomeInfo").onclick = () => abrir("<h2>Luau Vintage Espetaria</h2><dl class='info'><dt>Funcionamento</dt><dd>" + (E.cfg ? textoHorario(E.cfg.horario) : "") + "</dd><dt>Onde fica</dt><dd>" + LUGAR.endereco + "</dd><dt>Bom saber</dt><dd>" + LUGAR.recado + "</dd></dl>" +

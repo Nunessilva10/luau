@@ -388,3 +388,6 @@ footer .instapp{display:inline-flex;align-items:center;justify-content:center;ga
 .barra small{margin-left:10px;font-weight:500;font-size:13px;color:var(--muted)}.barra small.on{color:var(--ambar)}
 .barra .ops{padding:2px 14px 14px}
 .cfix{flex-wrap:wrap}.cfix .tira{flex:1 0 100%;margin:0!important;min-height:32px}
+/* casa fechada com a opcao "so mostrar o cardapio" */
+.sofechado{display:none}.trava .sofechado{display:block;max-width:560px;margin:0 auto;padding:0 18px 10px;font-size:14.5px;color:var(--ambar)}
+.trava .soma,.trava .tem,.trava #achados .mm,.trava #achados em,.trava #nSac,.trava #folha .heroi~:is(label,.ops,.comps,#fobs,.rod){display:none!important}
