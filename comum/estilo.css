@@ -2,11 +2,13 @@
 :root{
   --noite:#120d0a;--papel:#f1e3c4;--tinta:#2b1d12;
   --ambar:#f2b04a;--brasa:#e2662b;--mar:#3fa7a0;--ok:#3fbf6b;--perigo:#d8443a;--pix:#33ccff;
-  --txt:#f6ead3;--muted:#bfa98a;--r:18px;--nav:calc(68px + env(safe-area-inset-bottom));
+  --txt:#f6ead3;--muted:#bfa98a;--r:18px;--pe:env(safe-area-inset-bottom);--nav:calc(68px + var(--pe));
 }
+/* Firefox no Android informa uma sobra de rodapé errada (bug 2057232 da Mozilla) e a barra crescia ao rolar. Só nele a sobra é zero. */
+@supports (-moz-appearance:none){:root{--pe:0px}}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html{background:var(--noite);scrollbar-color:#4a3524 transparent;scrollbar-width:thin;-webkit-text-size-adjust:100%}
-body{font-family:"DM Sans",system-ui,sans-serif;color:var(--txt);min-height:100dvh;line-height:1.4;overflow-x:clip;
+body{font-family:"DM Sans",system-ui,sans-serif;color:var(--txt);min-height:100svh;line-height:1.4;overflow-x:clip;
   background:radial-gradient(1200px 500px at 50% -120px,#3b2414 0%,transparent 70%) no-repeat,var(--noite);padding-bottom:calc(var(--nav) + 20px)}
 button,input,select,textarea{font:inherit;color:inherit}
 button{background:none;border:0;cursor:pointer}
@@ -208,15 +210,15 @@ details.card[open]>summary::after{content:"−"}
 .toast button{text-decoration:underline;font-weight:700;color:#8a2f0b}
 
 /* barra de baixo liquida: a onda e desenhada no app.js */
-nav{position:fixed;left:0;right:0;bottom:0;height:calc(var(--nav) + 22px);z-index:30;clip-path:inset(-30px 0 0 0);pointer-events:none}
+nav{position:fixed;left:0;right:0;bottom:0;height:calc(var(--nav) + 22px);z-index:30;clip-path:inset(-30px 0 -160px 0);pointer-events:none}
 #ondaSvg{position:absolute;left:0;top:0;width:100%;height:100px;filter:drop-shadow(0 -1px 0 #f2b04a40)}
 #onda{fill:#26180f}
-nav::after{content:"";position:absolute;inset:98px 0 0;background:#26180f}
+nav::after{content:"";position:absolute;inset:98px 0 -160px;background:#26180f}
 #bola{position:absolute;left:0;top:0;width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,var(--ambar),var(--brasa));color:#2b1405;display:grid;place-items:center;will-change:transform}
 #bola svg{width:26px;height:26px}
 #bola .risca *{stroke-dasharray:60;animation:risca .5s ease-out both}
 @keyframes risca{from{stroke-dashoffset:60}}
-nav>div{position:relative;max-width:560px;height:calc(100% - env(safe-area-inset-bottom));margin:0 auto;padding:22px 6px 0;display:flex}
+nav>div{position:relative;max-width:560px;height:calc(100% - var(--pe));margin:0 auto;padding:22px 6px 0;display:flex}
 nav button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;padding-bottom:9px;font-size:12.5px;color:#cdb798;white-space:nowrap;pointer-events:auto;position:static}
 nav button svg{width:25px;height:25px;transition:opacity .25s,transform .25s}
 nav .on{color:var(--ambar);font-weight:700}
@@ -332,7 +334,7 @@ label small{font-size:12px}
 /* folha */
 .modal{position:fixed;inset:0;background:#000b;display:none;align-items:flex-end;justify-content:center;z-index:50}
 .modal.on{display:flex}
-.folha{background:#1d140e;border-radius:22px 22px 0 0;width:min(560px,100%);max-height:90dvh;overflow:auto;padding:22px 18px calc(22px + env(safe-area-inset-bottom));animation:sobe .28s ease}
+.folha{background:#1d140e;border-radius:22px 22px 0 0;width:min(560px,100%);max-height:90dvh;overflow:auto;padding:22px 18px calc(22px + var(--pe));animation:sobe .28s ease}
 @media(min-width:620px){.modal{align-items:center}.folha{border-radius:22px}}
 @keyframes sobe{from{transform:translateY(40px);opacity:0}}
 .folha h2{margin-top:0}
@@ -370,7 +372,7 @@ button:disabled{opacity:.5;cursor:default}.indo{opacity:.6}
 @media(min-width:760px){.painel .wrap{max-width:760px}.avg{grid-template-columns:repeat(3,1fr)}.qrs{grid-template-columns:repeat(4,1fr)}}
 .parte>span:first-child{white-space:nowrap}.parte .pg{text-align:right}
 /* o botao de adicionar acompanha a rolagem e para no lugar dele no fim da ficha */
-.rod.fixo{position:sticky;bottom:calc(-22px - env(safe-area-inset-bottom));z-index:2;margin:18px -18px 0;padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:#1d140e;box-shadow:0 -14px 18px -8px #1d140e}
+.rod.fixo{position:sticky;bottom:calc(-22px - var(--pe));z-index:2;margin:18px -18px 0;padding:12px 18px calc(12px + var(--pe));background:#1d140e;box-shadow:0 -14px 18px -8px #1d140e}
 .trocam{font-weight:700;text-decoration:underline;text-underline-offset:3px;color:var(--ambar);min-height:36px;padding:0 4px}
 .clib{flex:1;min-width:0;text-align:left}.cli .clib span{display:block;font-size:15px}
 .conta-r{padding:12px 0;border-bottom:1px solid #ffffff10}.conta-r:last-child{border:0}.conta-r>div{display:flex;justify-content:space-between;gap:10px;font-size:14.5px;color:var(--muted);padding:3px 0}.conta-r>div:first-child{font-size:16px;font-weight:700;color:var(--txt)}.conta-r>div:first-child b{color:var(--ambar)}
@@ -391,3 +393,19 @@ footer .instapp{display:inline-flex;align-items:center;justify-content:center;ga
 /* casa fechada com a opcao "so mostrar o cardapio" */
 .sofechado{display:none}.trava .sofechado{display:block;max-width:560px;margin:0 auto;padding:0 18px 10px;font-size:14.5px;color:var(--ambar)}
 .trava .soma,.trava .tem,.trava #achados .mm,.trava #achados em,.trava #nSac,.trava #folha .heroi~:is(label,.ops,.comps,#fobs,.rod){display:none!important}
+/* ---------- 27/12/2026: fila de mesas e de avulsos, falta receber, filtro das vendas e clientes ---------- */
+.filas{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;margin:0 0 14px;border-radius:18px;background:#ffffff0d;border:1px solid #ffffff12}
+.filas button{position:relative;min-height:56px;border-radius:14px;font-weight:700;font-size:16.5px;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:9px}
+.filas em{font-style:normal;min-width:26px;height:26px;padding:0 7px;border-radius:99px;background:#ffffff17;color:var(--txt);font-size:14px;display:grid;place-items:center}
+.filas .on{background:linear-gradient(135deg,var(--ambar),var(--brasa));color:#2b1405}.filas .on em{background:#2b1405;color:var(--ambar)}
+.filas .tem-novo:not(.on){box-shadow:inset 0 0 0 2px var(--ambar);color:var(--txt)}.filas .tem-novo:not(.on) em{background:var(--perigo);color:#fff}
+.receber{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:0 0 14px;padding:13px 16px;border-radius:16px;background:#f2b04a24;border:1.5px solid var(--ambar)}
+.receber span{flex:1;min-width:0;font-size:14px;line-height:1.35;color:var(--txt)}.receber strong{display:block;font-size:19px;color:var(--ambar)}
+.receber b{flex:none;padding:11px 16px;border-radius:12px;background:var(--ambar);color:#2b1405;font-size:15px}.card .receber{margin:12px 0 4px}
+.mini.falta{background:transparent;box-shadow:inset 0 0 0 2px var(--ambar);color:var(--ambar)}
+.rec{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #ffffff10}.rec>span{flex:1;min-width:0;font-weight:700}.rec small{display:block;font-weight:400;font-size:13px;color:var(--muted);line-height:1.35}
+.rec .mini{flex:none}.rec .mini.ok{background:var(--ok);color:#032614}
+.valorao{display:block;font-size:34px;font-weight:700;color:var(--ambar);margin:8px 0 2px}
+.leads{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 6px}.leads button{min-height:72px;padding:10px 12px;border-radius:14px;background:#ffffff0a;border:1.5px solid transparent;text-align:left;font-size:13.5px;line-height:1.25;color:var(--muted)}
+.leads b{display:block;font-size:24px;color:var(--ambar)}.leads .on{border-color:var(--ambar);color:var(--txt)}
+.filtro .dois{margin-top:2px}.filtro select{width:100%}
