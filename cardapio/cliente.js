@@ -240,7 +240,7 @@
   }
   const STC = { aberta: ["Falta pagar", ""], informada: ["Pix enviado, aguardando o Luau", "i"], paga: ["Pago ✓", "c"], devolver: ["O Luau vai devolver", "i"], devolvida: ["Devolvido", ""] };
   function contaPed(p) {
-    if (p.st === 4) return '<p class="aviso">' + (p.quem === "cliente" ? "Você cancelou este pedido." : "Cancelado pelo Luau. Fale com a equipe.") + "</p>" + p.cobr.filter(c => /^devol/.test(c.st)).map(c => '<div class="parte"><span>' + GRUPOS[c.grupo] + " · " + fmt(c.valor) + '</span><span class="pg ' + STC[c.st][1] + '">' + STC[c.st][0] + "</span></div>").join("");
+    if (p.st === 4) return '<p class="aviso">' + (p.quem === "cliente" ? "Você cancelou este pedido.</p>" : p.motivo ? "Cancelado pelo Luau.</p>" + '<p class="motivo"><small>Motivo</small>' + esc(p.motivo) + "</p>" : "Cancelado pelo Luau. Fale com a equipe.</p>") + p.cobr.filter(c => /^devol/.test(c.st)).map(c => '<div class="parte"><span>' + GRUPOS[c.grupo] + " · " + fmt(c.valor) + '</span><span class="pg ' + STC[c.st][1] + '">' + STC[c.st][0] + "</span></div>").join("");
     const falta = deve(p), t = falta.reduce((a, c) => a + c.valor, 0);
     return p.cobr.map(c => '<div class="parte"><span>' + (p.cobr.length > 1 ? GRUPOS[c.grupo] : "Total") + " · " + fmt(c.valor) + '</span><span class="pg ' + STC[c.st][1] + '">' + (c.st === "aberta" && !/pix|cartao/.test(p.metodo) ? METODOS[p.metodo] + ", no final" : STC[c.st][0]) + "</span></div>").join("") +
       (falta.length ? '<div class="pagabt">' + (temPix() ? '<button class="mini" data-pagar="' + p.id + '|pix">Pagar com Pix · ' + fmt(t) + "</button>" : "") + (E.cartao && E.cfg.metodos.cartao ? '<button class="mini sec" data-pagar="' + p.id + '|cartao">Cartão pelo celular</button>' : "") + "</div>" : "");
@@ -288,7 +288,7 @@
   const AVISO = { 1: "Seu pedido está sendo preparado", 3: "Seu pedido chegou. Bom apetite!", 4: "Seu pedido foi cancelado" };
   function novidades(antes, chAntes) {
     E.pedidos.forEach(p => { const a = antes.find(x => x.id === p.id); if (!a) return;
-      if (a.st !== p.st && p.st > a.st && AVISO[p.st] && !(p.st === 4 && p.quem === "cliente")) { const t = p.st === 3 && p.mesa === "avulso" ? "Seu pedido está pronto no balcão" : AVISO[p.st]; toast(t); notifica(t, "Pedido #" + p.cod + " · " + textoMesa(p.mesa)); try { navigator.vibrate && navigator.vibrate(150) } catch (e) {} }
+      if (a.st !== p.st && p.st > a.st && AVISO[p.st] && !(p.st === 4 && p.quem === "cliente")) { const t = p.st === 3 && p.mesa === "avulso" ? "Seu pedido está pronto no balcão" : AVISO[p.st] + (p.st === 4 && p.motivo ? ". Motivo: " + p.motivo : ""); toast(t); notifica(t, "Pedido #" + p.cod + " · " + textoMesa(p.mesa)); try { navigator.vibrate && navigator.vibrate(150) } catch (e) {} }
       else if (p.st === 1) p.itens.forEach((i, n) => { if (i.foi && !a.itens[n].foi) toast(i.nome + " chegou. O resto vem já já.") }) });
     if (E.chamado && E.chamado.ok && chAntes && !chAntes.ok) { toast("O garçom já está indo até você."); notifica("O garçom está a caminho", textoMesa(E.chamado.mesa)) }
   }
