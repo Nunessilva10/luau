@@ -18,14 +18,14 @@
   /* ---------- mesa: vem do QR e vale 12 horas ---------- */
   const limpaMesa = t => String(t || "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 24);
   const mesaURL = limpaMesa(new URLSearchParams(location.search).get("mesa")), MESA_VALE = 12 * 36e5;
-  let mesaQR = null;
+  let mesaQR = null, balcao = false;   // balcao: quem abriu pelo QR geral confirmou que nao esta em mesa
   if (mesaURL) {
     gravar(":mesa", { m: /^avulso$/i.test(mesaURL) ? "avulso" : mesaURL.replace(/^0+(?=\d+$)/, ""), em: Date.now(), qr: true });
     const u = new URL(location.href); u.searchParams.delete("mesa"); history.replaceState(history.state, "", u.pathname + u.search + u.hash);
   }
   function confereMesa() {
     const g = ler(":mesa", null), vale = g && Date.now() - g.em < MESA_VALE && Date.now() >= g.em && (!E.cfg || g.m === "avulso" || E.cfg.mesas.includes(g.m)), antes = mesaQR + "|" + form.mesa;
-    mesaQR = vale && g.qr ? g.m : null; form.mesa = vale && !g.qr ? g.m : "";
+    mesaQR = vale && g.qr ? g.m : null; balcao = !!(vale && g.ok); form.mesa = vale && !g.qr ? g.m : "";
     if (g && !vale) gravar(":mesa", null);
     return antes !== mesaQR + "|" + form.mesa;
   }
@@ -33,7 +33,7 @@
   const escolheMesa = m => { form.mesa = m; gravar(":mesa", m ? { m, em: Date.now(), qr: false } : null) };
   /* leu o QR errado ou mudou de lugar: volta a escolher na lista */
   const trocaMesa = () => { escolheMesa(mesaQR === "avulso" ? "" : mesaQR); mesaQR = null; pintaChip(); pintaSacola(); pintaGarcom(); const s = tela === "garcom" ? $("#gmesa") : $("#fmesa"); if (s) s.focus() };
-  const opcoesMesa = av => '<option value="">Escolha sua mesa</option>' + E.cfg.mesas.concat(av ? "avulso" : []).map(m => '<option value="' + esc(m) + '"' + (form.mesa === m ? " selected" : "") + ">" + (m === "avulso" ? "Vou retirar no balcão" : nomeMesa(m)) + "</option>").join("");
+  const opcoesMesa = av => '<option value="">Escolha sua mesa</option>' + E.cfg.mesas.concat(av ? "avulso" : []).map(m => '<option value="' + esc(m) + '"' + (form.mesa === m ? " selected" : "") + ">" + (m === "avulso" ? "Não estou em mesa, retiro no balcão" : nomeMesa(m)) + "</option>").join("");
 
   const item = id => E.menu.find(i => i.id == id), extra = id => E.extras.find(e => e.id == id);
   const serve = (e, i) => e.on && (e.cats.includes(i.cat) || e.itens.includes(i.id)), extrasDe = i => E.extras.filter(e => serve(e, i));
@@ -142,8 +142,8 @@
     c.innerHTML = '<div class="card">' + sacola.map((l, n) => { const i = item(l.id), ex = detalhe(l);
       return '<div class="linha"><div class="n">' + esc(i.nome) + "<small>" + fmt(unit(l) * l.qtd) + (ex ? " · " + esc(ex) : "") + '</small></div><button class="mm" data-l="' + n + '" data-d="-1" aria-label="Tirar um">−</button><span class="qt">' + l.qtd + '</span><button class="mm" data-l="' + n + '" data-d="1" aria-label="Mais um">+</button></div>' }).join("") +
       (E.separado && beb && com ? '<div class="parte"><span>Comidas</span><b>' + fmt(com) + '</b></div><div class="parte"><span>Bebidas</span><b>' + fmt(beb) + "</b></div>" : "") + '<div class="total"><span>Total</span><span>' + fmt(totSacola()) + "</span></div>" + (E.separado && beb && com ? '<p class="aviso">Comidas e bebidas são cobradas em dois pagamentos.</p>' : "") + "</div>" +
-      '<div class="card">' + (mesaQR ? '<div class="chipmesa" style="margin:0">' + nomeMesa(mesaQR) + '</div><p class="aviso">' + (mesaQR === "avulso" ? "Você retira no balcão. A gente chama pelo seu nome." : "Não é essa mesa?") + ' <button class="trocam" data-trocam>' + (mesaQR === "avulso" ? "Estou em uma mesa" : "Trocar") + "</button></p>" : '<label for="fmesa" style="margin-top:0">Em qual mesa você está?</label><select id="fmesa">' + opcoesMesa(true) + "</select>") +
-      (cad ? '<div class="meucad"><span><b>' + esc(cad.nome) + "</b>" + telBonito(cad.tel) + '</span><button id="editacad">Editar</button></div><input id="fnome" type="hidden" value="' + esc(form.nome) + '">' : '<label for="fnome">Seu nome</label><input id="fnome" maxlength="30" required autocomplete="given-name" value="' + esc(form.nome) + '">') +
+      '<div class="card">' + (mesaQR === "avulso" ? '<label id="londe" style="margin-top:0">Você está em uma mesa?</label><div class="paga" role="radiogroup" aria-labelledby="londe"><button role="radio" aria-checked="false" data-trocam><b>Sim, estou em uma mesa</b><small>Diga qual e a gente leva até você</small></button><button role="radio" aria-checked="' + balcao + '" class="' + (balcao ? "on" : "") + '" data-balcao><b>Não, retiro no balcão</b><small>A gente chama pelo seu nome</small></button></div>' : mesaQR ? '<div class="chipmesa" style="margin:0">' + nomeMesa(mesaQR) + '</div><p class="aviso">Não é essa mesa? <button class="trocam" data-trocam>Trocar</button></p>' : '<label for="fmesa" style="margin-top:0">Em qual mesa você está?</label><select id="fmesa">' + opcoesMesa(true) + "</select>") +
+      (cad ? '<div class="meucad"><span><b>' + esc(cad.nome) + "</b>" + telBonito(cad.tel) + '</span><button id="editacad">Editar</button></div>' : "") + ('<label for="fnome">' + (cad ? "Nome neste pedido" : "Seu nome") + '</label><input id="fnome" maxlength="30" required autocomplete="given-name" value="' + esc(form.nome) + '">') + (mesaQR === "avulso" ? "" : '<p class="aviso">Cada pessoa da mesa pode ter a sua comanda: é só pedir pelo próprio celular ou trocar o nome aqui.</p>') +
       '<label for="fobsp">Observação do pedido (opcional)</label><textarea id="fobsp" rows="2" maxlength="200">' + esc(form.obs) + "</textarea>" +
       '<label id="lpaga">Como você quer pagar?</label><div class="paga" role="radiogroup" aria-labelledby="lpaga">' + ms.map(m => '<button role="radio" aria-checked="' + (form.metodo === m) + '" class="' + (form.metodo === m ? "on" : "") + '" data-met="' + m + '"><b>' + METODOS[m] + "</b><small>" + NOTA[m] + "</small></button>").join("") + "</div>" +
       (pode ? "" : '<p class="faixa">O Luau está fechado agora. ' + textoHorario(E.cfg.horario) + ".</p>") +
@@ -152,6 +152,7 @@
     c.querySelectorAll("[data-met]").forEach(b => b.onclick = () => { form.metodo = b.dataset.met; gravar(":metodo", form.metodo); c.querySelectorAll("[data-met]").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", x === b) }) });
     $("#fnome").oninput = e => form.nome = e.target.value; $("#fobsp").oninput = e => form.obs = e.target.value;
     if (c.querySelector("[data-trocam]")) c.querySelector("[data-trocam]").onclick = trocaMesa;
+    if (c.querySelector("[data-balcao]")) c.querySelector("[data-balcao]").onclick = () => { balcao = true; gravar(":mesa", { m: "avulso", em: Date.now(), qr: true, ok: true }); pintaSacola() };
     if ($("#fmesa")) $("#fmesa").onchange = e => { escolheMesa(e.target.value); pintaChip(); pintaGarcom() };
     $("#enviar").onclick = enviar; if ($("#editacad")) $("#editacad").onclick = () => cadastro(); ligaIr(c);
   }
@@ -179,6 +180,7 @@
     if (confereMesa()) { pintaChip(); pintaSacola(); pintaGarcom() }
     const mesa = mesaQR || form.mesa;
     if (!mesa) { $("#fmesa").focus(); return toast("Escolha sua mesa para o pedido chegar até você.") }
+    if (mesaQR === "avulso" && !balcao) { $("#londe").scrollIntoView({ block: "center", behavior: "smooth" }); return toast("Diga se você está em uma mesa ou se vai retirar no balcão.") }
     if (!form.nome.trim()) { $("#fnome").focus(); return toast("Escreva seu nome para a gente te chamar.") }
     if (!form.metodo) { $("#lpaga").scrollIntoView({ block: "center", behavior: "smooth" }); return toast("Escolha como você quer pagar.") }
     if (cad || depois) comBotao(e.currentTarget, () => envia(mesa)); else cadastro(() => envia(mesa));
@@ -188,7 +190,7 @@
     if (!idPedido || idPedido.m !== marca) idPedido = { m: marca, id: uuid() };
     let p; try { p = await rpc("lv_pedir", { p_id: idPedido.id, p_dev: dev, p_itens: itens, p_mesa: mesa, p_nome: form.nome.trim(), p_obs: form.obs.trim(), p_metodo: form.metodo, p_total: totSacola() }) }
     catch (e) { if (aberta()) fechar(); throw e }
-    idPedido = ""; gravar(":nome", form.nome.trim()); sacola = []; form.obs = ""; limpaSacola(); await sync().catch(() => {}); ir("pedidos");
+    idPedido = ""; if (cad) form.nome = cad.nome.slice(0, 30); gravar(":nome", form.nome.trim()); sacola = []; form.obs = ""; limpaSacola(); await sync().catch(() => {}); ir("pedidos");
     if (p.metodo === "pix" || p.metodo === "cartao") pagar(p.id, p.metodo, true); else obrigado("Pedido enviado!", "Pedido #" + p.cod + " · " + nomeMesa(mesa) + ". Você paga no final: " + METODOS[p.metodo].toLowerCase() + ".");
   }
   function obrigado(t, txt) { abrir('<div class="centro"><div class="okk">✓</div><h2>' + t + '</h2><p class="sub">' + txt + '</p></div><button class="btn" data-fecha>Acompanhar meu pedido</button>') }
