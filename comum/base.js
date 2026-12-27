@@ -133,3 +133,28 @@ function moveBarra(ja) {
   })(t0);
 }
 addEventListener("resize", () => moveBarra(true));
+
+/* ---------- versao nova: a pagina descobre sozinha e recarrega sem atrapalhar ----------
+   Compara os numeros ?v= da pagina aberta com os da pagina no ar. Ao publicar, basta subir o ?v= como sempre.
+   livre() diz se da para recarregar agora; soVoltando = so ao abrir ou voltar para o app (painel, para nao perder o som no meio da noite) */
+const versoes = h => { const o = {}; for (const m of h.matchAll(/([\w-]+\.(?:js|css))\?v=(\d+)/g)) o[m[1]] = +m[2]; return o };
+const AT = { nova: "", em: 0, toque: 0, volta: Date.now(), livre: () => true, soVoltando: false, liga: false };
+["pointerdown", "keydown", "touchmove", "wheel"].forEach(e => addEventListener(e, () => AT.toque = Date.now(), { passive: true }));
+async function checaVersao(ja) {
+  if (!AT.liga || AT.nova || !ja && Date.now() - AT.em < 60000) return tentaAtualizar(); AT.em = Date.now();
+  try {
+    const r = await fetch(location.pathname, { cache: "no-store" }); if (!r.ok) return;
+    const la = versoes(await r.text()), aqui = versoes($$("script[src],link[href]").map(e => e.getAttribute("src") || e.getAttribute("href")).join(" ")); if (!Object.keys(la).some(k => la[k] > (aqui[k] || 0))) return;
+    const sinal = JSON.stringify(la), u = JSON.parse(sessionStorage.getItem("luau:atualizou") || "null"); if (u && u.s === sinal && Date.now() - u.em < 6e5) return;   // ja tentou agora ha pouco: nao fica recarregando
+    AT.nova = sinal; tentaAtualizar();
+  } catch (e) {}
+}
+function atualiza() { try { sessionStorage.setItem("luau:atualizou", JSON.stringify({ s: AT.nova, em: Date.now() })); sessionStorage.setItem("luau:volta", tela) } catch (e) { return } location.reload() }
+function tentaAtualizar() {
+  if (!AT.nova) return; const a = document.activeElement, digita = a && /INPUT|TEXTAREA|SELECT/.test(a.tagName), voltou = Date.now() - AT.volta < 20000 && AT.toque < AT.volta, parado = !AT.soVoltando && Date.now() - AT.toque > 15000;
+  if (!document.hidden && !aberta() && !buscando && !digita && !$(".indo") && AT.livre() && (voltou || parado)) return atualiza();
+  if ($("#novaver")) $("#novaver").hidden = false;
+}
+const telaDeVolta = () => { try { const t = sessionStorage.getItem("luau:volta"); sessionStorage.removeItem("luau:volta"); return t } catch (e) { return null } };
+setInterval(() => { if (!document.hidden) AT.nova ? tentaAtualizar() : Date.now() - AT.em > 3e5 && checaVersao() }, 5000); setTimeout(checaVersao, 4000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { AT.volta = Date.now(); checaVersao() } });

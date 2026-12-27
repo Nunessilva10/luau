@@ -39,7 +39,7 @@
   }
   function sair() { const t = sessao && sessao.a; if (t) auth("/logout?scope=local", {}, "POST", t).catch(() => {}); guarda(null); E.eu = null; E.ver = 0; E.cfg = null; if (aberta()) fechar(); entrada() }
   async function abre() {
-    try { primeira = true; await sync(); document.body.classList.remove("fora"); if (!pode("pedidos")) inicio = pode("vendas") ? "vendas" : pode("cardapio") ? "cardapio" : "ajustes"; else inicio = "fila"; ir(inicio); gira(); acorda() }
+    try { primeira = true; await sync(); document.body.classList.remove("fora"); if (!pode("pedidos")) inicio = pode("vendas") ? "vendas" : pode("cardapio") ? "cardapio" : "ajustes"; else inicio = "fila"; ir(inicio); const tv = telaDeVolta(); if (tv && tv !== inicio && $("#t-" + tv)) ir(tv); gira(); acorda() }
     catch (e) { if (e.message === "DUAS_ETAPAS") return pedeCodigo(); if (e.message === "SEM_ACESSO" || e.status === 401) { guarda(null); entrada(); return erro(e.status === 401 ? "Entre de novo." : msgErro(e)) } caixa('<p class="sub centro">' + msgErro(e) + '</p><button class="btn" id="voltaE">Tentar de novo</button>'); $("#voltaE").onclick = abre }
   }
   /* tela acesa enquanto o painel esta aberto: pedido novo precisa ser visto e ouvido */
@@ -549,6 +549,7 @@
   $("#dQR").ontoggle = pintaQR; $("#dCli").ontoggle = $("#dAva").ontoggle = e => { if (e.target.open) pintaClientes() }; $("#dEq").ontoggle = pintaEquipe;
   function pinta(tudo) { $("#teste").hidden = !E.teste; pintaFila(); if (tudo) { pintaProdutos(); pintaQR(); if (tela === "avulso" && document.activeElement !== $("#avn")) pintaAvulso() } pintaAjustes(); pintaNav(); if (tela === "vendas") carregaVendas() }
 
+  AT.liga = AT.soVoltando = true; AT.livre = () => !E.pedidos.some(p => p.st < 3) && !E.chamados.length && !Object.values(av).some(Boolean) && (!!E.eu || !$$("#entrada input").some(i => i.value)); $("#novaver button").onclick = atualiza;
   history.replaceState({ luau: 0 }, ""); ligaIr(document.querySelector("nav")); $("#semrede button").onclick = gira;
   const cv = location.hash.match(/^#convite=(\w+)$/); cv ? entraConvite(cv[1]) : sessao ? (caixa('<p class="sub centro">Abrindo...</p>'), abre()) : entrada();
 })();

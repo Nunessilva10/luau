@@ -345,6 +345,7 @@
   function pinta(tudo) { status(); if (tudo && !digitando()) pintaSacola(); else if ($("#enviar") && !digitando()) pintaSacola(); pintaPedidos(); pintaGarcom(); pintaNav() }
 
   history.replaceState({ luau: 0 }, ""); ligaIr(document.querySelector("nav")); $("#semrede button").onclick = gira;
-  pintaInstala(); pintaCardapio(); pintaChip(); pinta(true); ir(location.hash === "#pedidos" ? "pedidos" : "cardapio"); if (location.hash) history.replaceState(history.state, "", location.pathname + location.search);
+  pintaInstala(); pintaCardapio(); pintaChip(); pinta(true); const tv = telaDeVolta(); ir(location.hash === "#pedidos" ? "pedidos" : ["pedidos", "garcom"].includes(tv) ? tv : "cardapio");
+  AT.liga = !olhar; AT.livre = () => tela !== "sacola" && !form.obs.trim() && !Object.keys(rasc).length;   // a sacola, a mesa e o nome ficam guardados no celular if (location.hash) history.replaceState(history.state, "", location.pathname + location.search);
   if (olhar) sync().catch(() => { $("#semrede").hidden = !!E.cfg }); else gira();
 })();
