@@ -94,6 +94,13 @@
     const m = new Map(); E.pedidos.filter(p => p.mesa === mesa && p.st < 4).sort((a, b) => a.em - b.em).forEach(p => { const k = comandaDe(p); if (!m.has(k)) m.set(k, { k, nome: p.nome || "Sem nome", ps: [] }); m.get(k).ps.push(p) });
     return [...m.values()].filter(c => c.ps.some(p => p.st < 3 || deve(p))).map(c => Object.assign(c, { total: c.ps.reduce((a, p) => a + p.total, 0), falta: c.ps.reduce((a, p) => a + quanto(p), 0) }));
   }
+  /* tudo o que a mesma pessoa pediu nessa mesa, do primeiro ao ultimo. Cancelado nao conta */
+  const daConta = p => E.pedidos.filter(x => x.st < 4 && x.mesa === p.mesa && comandaDe(x) === comandaDe(p) && (p.pes || x.id === p.id)).sort((a, b) => a.em - b.em || a.cod - b.cod);
+  const emLinha = p => p.itens.map(i => i.qtd + "× " + esc(i.nome) + (i.ex ? " (" + esc(i.ex) + ")" : "")).join(", "), somaPed = l => l.reduce((a, p) => a + p.total, 0);
+  function jaPediu(p) {
+    const l = daConta(p), n = l.indexOf(p), dep = l.length - n - 1; if (l.length < 2 || n < 0) return "";
+    return '<button class="conta" data-tudo="' + p.id + '">' + (n ? "<b>Já pediu antes</b>" + l.slice(0, n).map(x => '<span><i class="st s' + x.st + '">' + (x.st ? ST[x.st] : "Novo") + "</i>" + emLinha(x) + "</span>").join("") : "") + (dep ? "<b>Pediu mais depois</b><span>" + dep + (dep === 1 ? " pedido" : " pedidos") + " mais para o fim da fila</span>" : "") + '<strong><span>Conta toda</span><span>' + fmt(somaPed(l)) + " ›</span></strong></button>";
+  }
   const nCom = n => n + (n === 1 ? " comanda" : " comandas");
   let mesasAberta = true;
   function pintaMesas() {
@@ -104,6 +111,21 @@
     if ($("#mesas details")) $("#mesas details").ontoggle = e => mesasAberta = e.target.open;
     $$("[data-mesa]").forEach(b => b.onclick = () => abreMesa(b.dataset.mesa));
   }
+  /* confirma de uma vez tudo o que falta receber destes pedidos */
+  function recebeConta(ps, quem, depois) {
+    const cb = ps.flatMap(p => p.cobr.filter(falta)), t = fmt(cb.reduce((a, c) => a + c.valor, 0)), inf = cb.some(c => c.st === "informada"), marca = async v => { try { for (const c of cb) await rpc("lv_p_acao", { p_acao: "pago", d: { id: c.id, v } }) } finally { await sync(); pronto() } };
+    abrir("<h2>Você já recebeu?</h2><p class='sub'>" + quem + (inf ? "<br>Tem Pix que o cliente disse que fez. Confira no app do banco." : "") + '</p><b class="valorao">' + t + '</b><button class="btn" data-sim>Sim, já recebi</button><button class="btn sec" data-nao>Ainda não</button>'); $("#folha [data-nao]").onclick = depois;
+    $("#folha [data-sim]").onclick = e => comBotao(e.currentTarget, async () => { await marca(true); depois(); toast(t + (cb.length > 1 ? " confirmados" : " confirmado"), () => marca(false).catch(e => toast(msgErro(e)))) });
+  }
+  /* a lista unica de uma pessoa: os itens de todos os pedidos dela somados, e depois cada pedido */
+  function abreConta(id) {
+    const p = E.pedidos.find(x => x.id === id), l = p ? daConta(p) : []; if (!l.length) { if (aberta()) fechar(); return }
+    const m = new Map(); l.forEach(x => x.itens.forEach(i => { const k = i.nome + "|" + (i.ex || "") + "|" + i.un; if (m.has(k)) m.get(k).qtd += i.qtd; else m.set(k, Object.assign({}, i)) })); const f = l.reduce((a, x) => a + quanto(x), 0);
+    abrir("<h2>" + deQuem(p) + '</h2><p class="sub">' + l.length + (l.length === 1 ? " pedido" : " pedidos") + '</p><b class="sec-t">Tudo o que pediu</b><ul class="lp">' + [...m.values()].map(linhaPreco).join("") + '</ul><div class="total"><span>Total</span><span>' + fmt(somaPed(l)) + "</span></div>" + (f ? '<button class="mini falta largo" data-rt>' + ALERTA + "Já recebeu " + fmt(f) + "?</button>" : '<span class="pg c">tudo pago ✓</span>') +
+      '<b class="sec-t">Pedido por pedido</b>' + l.map(x => '<button class="umped" data-um="' + x.id + '"><span>#' + x.cod + " · " + hora(x.em) + " · " + (x.st ? ST[x.st] : "Falta aceitar") + "<small>" + emLinha(x) + "</small></span><b>" + fmt(x.total) + " ›</b></button>").join("") + '<button class="btn sec" data-fecha>Fechar</button>');
+    if ($("#folha [data-rt]")) $("#folha [data-rt]").onclick = () => recebeConta(l, deQuem(p), () => abreConta(id));
+    $$("#folha [data-um]").forEach(b => b.onclick = () => editaPedido(E.pedidos.find(x => x.id === b.dataset.um)));
+  }
   /* a conta da mesa: cada pessoa com a sua lista e o seu total. Da para receber de uma ou da mesa toda */
   function abreMesa(mesa) {
     const cs = comandas(mesa); if (!cs.length) { if (aberta()) fechar(); return }
@@ -111,9 +133,7 @@
     abrir("<h2>" + nomeMesa(mesa) + '</h2><p class="sub">' + nCom(cs.length) + " · total de " + fmt(total) + "</p>" + cs.map((c, n) => '<div class="comanda"><div class="top"><b>' + esc(c.nome) + "</b><strong>" + fmt(c.total) + "</strong></div>" + c.ps.map(p => '<p class="meta">#' + p.cod + " · " + hora(p.em) + " · " + (p.st ? ST[p.st] : '<strong class="fa">Falta aceitar</strong>') + " · " + METODOS[p.metodo] + "</p>" + listaPreco(p)).join("") +
       (c.falta ? '<button class="mini falta" data-cr="' + n + '">' + ALERTA + "Já recebeu " + fmt(c.falta) + "?</button>" : '<span class="pg c">tudo pago ✓</span>') + "</div>").join("") +
       '<div class="total"><span>Falta receber da mesa</span><span>' + (resta ? fmt(resta) : "nada ✓") + "</span></div>" + (cs.filter(c => c.falta).length > 1 ? '<button class="btn" data-mtudo>Recebi da mesa toda</button>' : "") + '<button class="btn sec" data-fecha>Fechar</button>');
-    const recebe = (l, quem) => { const cb = l.flatMap(c => c.ps).flatMap(p => p.cobr.filter(falta)), t = fmt(cb.reduce((a, c) => a + c.valor, 0)), inf = cb.some(c => c.st === "informada"), marca = async v => { try { for (const c of cb) await rpc("lv_p_acao", { p_acao: "pago", d: { id: c.id, v } }) } finally { await sync(); pronto() } };
-      abrir("<h2>Você já recebeu?</h2><p class='sub'>" + quem + (inf ? "<br>Tem Pix que o cliente disse que fez. Confira no app do banco." : "") + '</p><b class="valorao">' + t + '</b><button class="btn" data-sim>Sim, já recebi</button><button class="btn sec" data-nao>Ainda não</button>'); $("#folha [data-nao]").onclick = () => abreMesa(mesa);
-      $("#folha [data-sim]").onclick = e => comBotao(e.currentTarget, async () => { await marca(true); abreMesa(mesa); toast(t + (cb.length > 1 ? " confirmados" : " confirmado"), () => marca(false).catch(e => toast(msgErro(e)))) }) };
+    const recebe = (l, quem) => recebeConta(l.flatMap(c => c.ps), quem, () => abreMesa(mesa));
     $$("#folha [data-cr]").forEach(b => b.onclick = () => { const c = cs[+b.dataset.cr]; recebe([c], nomeMesa(mesa) + " · " + esc(c.nome)) });
     if ($("#folha [data-mtudo]")) $("#folha [data-mtudo]").onclick = () => recebe(cs, nomeMesa(mesa) + ", " + nCom(cs.filter(c => c.falta).length));
   }
@@ -147,19 +167,28 @@
     const soma = {}; ab.forEach(p => p.itens.forEach(i => { if (!i.foi) soma[i.nome] = (soma[i.nome] || 0) + i.qtd }));
     $("#brasa").innerHTML = ab.length > 1 ? '<details class="card brasa"' + (brasaAberta ? " open" : "") + '><summary>Falta sair, tudo somado</summary><p>' + Object.entries(soma).sort((a, b) => b[1] - a[1]).map(([n, q]) => "<span><b>" + q + "×</b> " + esc(n) + "</span>").join("") + "</p></details>" : "";
     if ($("#brasa details")) $("#brasa details").ontoggle = e => brasaAberta = e.target.open;
-    $("#fila").innerHTML = ab.length ? ab.map((p, n) => '<div id="p-' + p.id + '" class="ped' + (p.st ? "" : " novo") + '"><div class="top"><b><i class="ordem">' + (n + 1) + "º</i>" + deQuem(p) + '</b><span class="st s' + p.st + '">' + (p.st ? ST[p.st] : "Novo") + '</span></div><div class="top">' + cabeca(p) + '<span class="espera" data-em="' + p.em + '"></span></p><button class="mais" data-mais="' + p.id + '" aria-label="Mais opções do pedido ' + p.cod + '">⋯</button></div>' + lista(p) +
+    $("#fila").innerHTML = ab.length ? ab.map((p, n) => '<div id="p-' + p.id + '" class="ped' + (p.st ? "" : " novo") + '"><div class="top"><b><i class="ordem">' + (n + 1) + "º</i>" + deQuem(p) + '</b><span class="st s' + p.st + '">' + (p.st ? ST[p.st] : "Novo") + '</span></div><div class="top">' + cabeca(p) + '<span class="espera" data-em="' + p.em + '"></span></p><button class="mais" data-mais="' + p.id + '" aria-label="Mais opções do pedido ' + p.cod + '">⋯</button></div>' + (daConta(p).indexOf(p) > 0 ? '<span class="deNovo">' + (daConta(p).indexOf(p) + 1) + "º pedido dessa pessoa</span>" : "") + lista(p) + jaPediu(p) +
       '<button class="mini largo' + (p.st ? "" : " aceita") + '" data-av="' + p.id + '">' + (p.st ? p.mesa === "avulso" ? "✔ Entregue no balcão" : "✔ Entregue na mesa" : "✔ Aceitar e produzir") + '</button><div class="cobrs">' + dinheiro(p) + "</div></div>").join("") : '<p class="aviso">' + (qual === "mesa" ? "Nenhum pedido de mesa aberto." : "Nenhum pedido avulso aberto.") + (todos.length ? " Tem " + todos.length + " em " + FILAS[qual === "mesa" ? "avulso" : "mesa"] + "." : " Quando um cliente enviar, ele aparece aqui na hora.") + "</p>";
     $$("[data-av]").forEach(b => b.onclick = () => { const p = E.pedidos.find(x => x.id === b.dataset.av), st = p.st ? 3 : 1; if (st === 3) return comBotao(b, async () => { await faz("st", { id: p.id, st: 3, de: 1 }); entregou(p.id) }); toque(b, "st", { id: p.id, st, de: p.st }, "#" + p.cod + ": " + ST[st], ["st", { id: p.id, st: p.st, de: st }]) });
     $$("[data-foi]").forEach(b => b.onclick = () => { const [id, n, v] = b.dataset.foi.split("|"); comBotao(b, async () => { await faz("foi", { id, n: +n, v: v === "true" }); if ((E.pedidos.find(x => x.id === id) || {}).st === 3) entregou(id) }) });
+    $$("[data-tudo]").forEach(b => b.onclick = () => abreConta(b.dataset.tudo));
     $$("[data-mais]").forEach(b => b.onclick = () => editaPedido(E.pedidos.find(x => x.id === b.dataset.mais)));
     const dia = E.pedidos.filter(p => p.em > Date.now() - 14 * 36e5); $("#kAb").textContent = todos.length; $("#kEn").textContent = dia.filter(p => p.st === 3).length; $("#kTo").textContent = fmt(dia.filter(p => p.st < 4).reduce((a, p) => a + p.total, 0));
     const fim = E.pedidos.filter(p => p.st >= 3 && filaDe(p) === qual), pend = fim.filter(p => p.cobr.some(c => p.st === 3 ? c.st !== "paga" && c.st !== "devolvida" : c.st === "devolver")).length;
     $("#nFim").textContent = pend; $("#nFim").hidden = !pend;
-    $("#fim").innerHTML = fim.length ? fim.map(p => '<div class="fin"><div class="top"><b>' + deQuem(p) + '</b><span class="st s' + p.st + '">' + (p.quem === "cliente" ? "Cliente cancelou" : ST[p.st]) + "</span></div><div class='top'>" + cabeca(p) + '</p><button class="mais" data-fim="' + p.id + '" aria-label="Editar o pedido ' + p.cod + '">⋯</button></div>' + (p.st === 4 && p.motivo ? '<p class="nota">Motivo: ' + esc(p.motivo) + "</p>" : "") + '<details class="itf" data-itf="' + p.id + '"' + (vendo.has(p.id) ? " open" : "") + "><summary>Ver o que foi pedido (" + p.itens.reduce((a, i) => a + i.qtd, 0) + ")</summary>" + listaPreco(p) + '</details><div class="cobrs">' + (p.st === 4 ? dinheiro(Object.assign({}, p, { cobr: p.cobr.filter(c => /^devol/.test(c.st)) })) : dinheiro(p)) + "</div></div>").join("") : '<p class="aviso">Nada finalizado ainda.</p>';
+    /* quem pediu mais de uma vez vira um bloco so, com a lista de tudo. Cancelado fica no bloco, fora da soma */
+    const estado = p => '<span class="st s' + p.st + '">' + (p.quem === "cliente" ? "Cliente cancelou" : ST[p.st]) + "</span>", pontos = p => '<button class="mais" data-fim="' + p.id + '" aria-label="Editar o pedido ' + p.cod + '">⋯</button>', motivo = p => p.st === 4 && p.motivo ? '<p class="nota">Motivo: ' + esc(p.motivo) + "</p>" : "", nIt = l => l.reduce((a, p) => a + p.itens.reduce((x, i) => x + i.qtd, 0), 0);
+    const paga = p => p.st === 4 ? dinheiro(Object.assign({}, p, { cobr: p.cobr.filter(c => /^devol/.test(c.st)) })) : dinheiro(p);
+    const blocos = new Map(); fim.forEach(p => { const k = p.pes ? p.mesa + "|" + comandaDe(p) : p.id; blocos.has(k) ? blocos.get(k).push(p) : blocos.set(k, [p]) });
+    const umSo = p => '<div class="fin"><div class="top"><b>' + deQuem(p) + "</b>" + estado(p) + "</div><div class='top'>" + cabeca(p) + "</p>" + pontos(p) + "</div>" + motivo(p) + '<details class="itf" data-itf="' + p.id + '"' + (vendo.has(p.id) ? " open" : "") + "><summary>Ver o que foi pedido (" + nIt([p]) + ")</summary>" + listaPreco(p) + '</details><div class="cobrs">' + paga(p) + "</div></div>";
+    const junto = l => { const ok = l.filter(p => p.st === 3), k = l[l.length - 1].id, f = ok.filter(deve), v = f.reduce((a, p) => a + quanto(p), 0), dv = l.flatMap(p => p.cobr.filter(c => c.st === "devolver")).length, na = E.pedidos.filter(p => p.st < 3 && p.mesa === l[0].mesa && comandaDe(p) === comandaDe(l[0])).length;
+      return '<div class="fin grupo"><div class="top"><b>' + deQuem(l[0]) + '</b><strong>' + fmt(somaPed(ok)) + '</strong></div><p class="meta">' + l.length + " pedidos" + (ok.length < l.length ? ", " + (l.length - ok.length) + (l.length - ok.length === 1 ? " cancelado" : " cancelados") : "") + (na ? " · mais " + na + " na fila" : "") + '</p><details class="itf" data-itf="' + k + '"' + (vendo.has(k) ? " open" : "") + "><summary>Ver tudo o que foi pedido (" + nIt(ok) + ")</summary>" + l.slice().reverse().map(p => '<div class="sub1" data-sub="' + p.id + '"><div class="top">' + cabeca(p) + "</p>" + estado(p) + pontos(p) + "</div>" + motivo(p) + listaPreco(p) + '<div class="cobrs">' + paga(p) + "</div></div>").join("") + '</details><div class="cobrs">' + (v ? '<button class="mini falta" data-rj="' + k + '">' + ALERTA + "Já recebeu " + fmt(v) + "?</button>" : ok.length ? '<span class="pg c">' + fmt(somaPed(ok)) + " pago ✓</span>" : "") + (dv ? '<span class="pg">Tem dinheiro para devolver, abra a lista</span>' : "") + "</div></div>" };
+    $("#fim").innerHTML = fim.length ? [...blocos.values()].map(l => l.length > 1 ? junto(l) : umSo(l[0])).join("") : '<p class="aviso">Nada finalizado ainda.</p>';
+    $$("[data-rj]").forEach(b => b.onclick = () => { const l = [...blocos.values()].find(l => l[l.length - 1].id === b.dataset.rj).filter(deve); recebeConta(l, deQuem(l[0]), fechar) });
     $$("[data-itf]").forEach(d => d.ontoggle = () => d.open ? vendo.add(d.dataset.itf) : vendo.delete(d.dataset.itf));
     $$("[data-fim]").forEach(b => b.onclick = () => editaPedido(E.pedidos.find(x => x.id === b.dataset.fim)));
     /* tocar no bloco vale o mesmo que os tres pontinhos: no finalizado o bloco todo, na fila so o cabecalho, para nao abrir sem querer */
-    $$("#fim .fin").forEach(b => b.onclick = e => { if (!e.target.closest("button,summary")) b.querySelector("[data-fim]").click() });
+    $$("#fim .fin").forEach(b => b.onclick = e => { if (e.target.closest("button,summary")) return; if (!b.classList.contains("grupo")) return b.querySelector("[data-fim]").click(); const s = e.target.closest("[data-sub]"); s ? s.querySelector("[data-fim]").click() : b.querySelector("summary").click() });
     $$("#fila .ped>.top").forEach(b => b.onclick = e => { if (!e.target.closest("button")) b.parentNode.querySelector("[data-mais]").click() });
     ligaDinheiro($("#fila")); ligaDinheiro($("#fim")); pintaEspera(); if (!novos && !E.chamados.length) $("#sino").classList.remove("on");
   }
@@ -215,27 +244,41 @@
     $$("[data-mo]").forEach(b => b.onclick = () => { m = m === b.dataset.mo ? "" : b.dataset.mo; extra(); pinta(); if (m === "outro") $("#moT").focus() }); pinta();
     $("#folha [data-sim]").onclick = e => comBotao(e.currentTarget, async () => { try { await faz("st", { id: p.id, st: 4, de: p.st, motivo: frase() }) } finally { fechar() } toast("#" + p.cod + " cancelado", () => faz("st", { id: p.id, st: p.st, de: 4 }).catch(x => toast(msgErro(x)))) });
   }
-  /* tirar, somar ou acrescentar itens. O que ja estava no pedido mantem o preco da hora da compra */
+  /* tirar, somar, trocar ou acrescentar itens. O que ja estava no pedido mantem o preco da hora da compra.
+     Tocar no item do cardapio ja coloca no pedido: nada fica escolhido sem entrar */
   function editaItens(p, tira) {
-    const l = p.itens.map((i, n) => Object.assign({}, i, { n }, tira && tira.length && tira.length < new Set(p.itens.map(x => x.nome)).size && tira.includes(i.nome) ? { qtd: 0 } : {})), pago = p.cobr.filter(c => c.st === "paga" || c.st === "informada").reduce((a, c) => a + c.valor, 0) + p.cobr.filter(c => c.st === "devolver").reduce((a, c) => a + c.valor, 0); let sel = "", ex = [];
-    const serve = i => E.extras.filter(e => e.on && (e.cats.includes(i.cat) || e.itens.includes(i.id))), cents = n => Math.round(n * 100) / 100, tot = () => cents(l.reduce((a, i) => a + i.un * i.qtd, 0));
-    abrir("<h2>Editar itens</h2><p class='sub'>" + deQuem(p) + " · #" + p.cod + '</p><div id="eil"></div><b class="sec-t">Acrescentar item</b><select id="eis" aria-label="Item para acrescentar"></select><div class="ops" id="eix"></div><button class="btn sec" id="eia" disabled>Acrescentar</button><div class="total"><span>Novo total</span><span id="eit"></span></div><p class="aviso" id="eid"></p><button class="btn" id="eok">Salvar itens</button><button class="btn sec" id="eiv">Voltar sem salvar</button>');
-    const pintaSel = () => { $("#eis").innerHTML = '<option value="">Escolha no cardápio</option>' + E.cfg.categorias.map(c => '<optgroup label="' + esc(c) + '">' + E.menu.filter(i => i.cat === c && !i.esgotado).map(i => '<option value="' + i.id + '"' + (sel == i.id ? " selected" : "") + ">" + esc(i.nome) + " · " + fmt(i.preco) + "</option>").join("") + "</optgroup>").join("");
-      const i = E.menu.find(x => x.id == sel); $("#eix").innerHTML = i ? serve(i).map(e => '<button class="op' + (ex.includes(e.id) ? " on" : "") + '" data-eix="' + e.id + '" aria-pressed="' + ex.includes(e.id) + '">' + esc(e.nome) + (e.preco ? " + " + fmt(e.preco) : "") + "</button>").join("") : ""; $("#eia").disabled = !i;
-      $$("[data-eix]").forEach(b => b.onclick = () => { const id = +b.dataset.eix; ex = ex.includes(id) ? ex.filter(x => x !== id) : ex.concat(id); pintaSel() }) };
+    const l = p.itens.map((i, n) => Object.assign({}, i, { n, era: i.qtd }, tira && tira.length && tira.length < new Set(p.itens.map(x => x.nome)).size && tira.includes(i.nome) ? { qtd: 0 } : {})), pago = p.cobr.filter(c => c.st === "paga" || c.st === "informada").reduce((a, c) => a + c.valor, 0) + p.cobr.filter(c => c.st === "devolver").reduce((a, c) => a + c.valor, 0); let troca = null;
+    const serve = i => E.extras.filter(e => e.on && (e.cats.includes(i.cat) || e.itens.includes(i.id))), cents = n => Math.round(n * 100) / 100, tot = () => cents(l.reduce((a, i) => a + i.un * i.qtd, 0)), doMenu = i => E.menu.find(x => i.id != null ? x.id === i.id : x.nome === i.nome), acabou = i => { const m = doMenu(i); return !!(m && m.esgotado) };
+    abrir('<div id="eiP"><h2>Editar itens</h2><p class="sub">' + deQuem(p) + " · #" + p.cod + '</p><div id="eil"></div><button class="btn sec" id="eia">+ Acrescentar item</button><div class="total"><span>Novo total</span><span id="eit"></span></div><p class="aviso" id="eid"></p><button class="btn" id="eok">Salvar itens</button><button class="btn sec" id="eiv">Voltar sem salvar</button></div><div id="eiE" hidden></div>');
+    const mostra = lista => { $("#eiP").hidden = !lista; $("#eiE").hidden = lista; $("#folha").scrollTop = 0 };
+    /* preco e nome do complemento acompanham os botoes ligados no item novo */
+    const veste = i => { const es = serve(i.m).filter(e => i.comps.includes(e.id)); i.un = cents(i.m.preco + es.reduce((a, e) => a + e.preco, 0)); i.ex = es.map(e => "+ " + e.nome).join(", "); return i };
+    const poe = m => {
+      const v = troca, qtd = v ? v.qtd || v.era || 1 : 1; let i = l.find(x => x.n == null && x.id === m.id && !x.comps.length);
+      if (i) i.qtd = Math.min(30, i.qtd + qtd); else { i = veste({ id: m.id, nome: m.nome, m, qtd, comps: [] }); v ? l.splice(l.indexOf(v) + 1, 0, i) : l.push(i) }
+      if (v) { v.qtd = 0; if (v.n == null && v !== i) l.splice(l.indexOf(v), 1) } troca = null; mostra(true); pinta();
+      const e = $('[data-ei-l="' + l.indexOf(i) + '"]'); if (e) { e.scrollIntoView({ block: "center" }); e.classList.add("entrou") }
+    };
+    const escolhe = v => {
+      troca = v; const ms = E.menu.filter(i => !i.esgotado && !(v && doMenu(v) === i));
+      $("#eiE").innerHTML = "<h2>" + (v ? "Trocar por qual?" : "Acrescentar qual?") + '</h2><p class="sub">' + (v ? "Sai " + (v.qtd || v.era || 1) + "× " + esc(v.nome) + ". " : "") + "Toque no item e ele já entra no pedido.</p>" + E.cfg.categorias.filter(c => ms.some(i => i.cat === c)).map(c => '<h3 class="avh">' + esc(c) + '</h3><div class="avg">' + ms.filter(i => i.cat === c).map(i => '<div class="avi"><button data-poe="' + i.id + '"><span>' + esc(i.nome) + "</span><b>" + fmt(i.preco) + "</b></button></div>").join("") + "</div>").join("") + '<button class="btn sec" id="eie">Voltar</button>';
+      $$("[data-poe]").forEach(b => b.onclick = () => poe(E.menu.find(i => i.id == b.dataset.poe))); $("#eie").onclick = () => { troca = null; mostra(true) }; mostra(false);
+    };
     const pinta = () => {
-      $("#eil").innerHTML = l.map((i, n) => '<div class="linha' + (i.qtd ? "" : " fora") + '"><div class="n">' + esc(i.nome) + "<small>" + (i.qtd ? fmt(i.un * i.qtd) : "Vai sair do pedido") + (i.ex ? " · " + esc(i.ex) : "") + '</small></div><button class="mm" data-ei-n="' + n + '" data-d="-1"' + (i.qtd ? "" : " disabled") + ' aria-label="Tirar um ' + esc(i.nome) + '">−</button><span class="qt">' + i.qtd + '</span><button class="mm" data-ei-n="' + n + '" data-d="1" aria-label="Mais um ' + esc(i.nome) + '">+</button></div>').join("");
+      $("#eil").innerHTML = l.map((i, n) => { const fim = acabou(i), novo = i.n == null, cs = novo ? serve(i.m) : [];
+        return '<div class="linha' + (i.qtd ? "" : " fora") + '" data-ei-l="' + n + '"><div class="n"><span>' + esc(i.nome) + "</span><small>" + (novo ? '<em class="ei-novo">Novo</em>' : "") + (i.qtd ? fmt(i.un * i.qtd) : "Vai sair do pedido") + (i.ex ? " · " + esc(i.ex) : "") + (fim ? ' · <em class="ei-fim">acabou</em>' : "") + "</small></div>" + '<button class="mm" data-ei-n="' + n + '" data-d="-1"' + (i.qtd ? "" : " disabled") + ' aria-label="Tirar um ' + esc(i.nome) + '">−</button><span class="qt">' + i.qtd + '</span><button class="mm" data-ei-n="' + n + '" data-d="1" aria-label="Mais um ' + esc(i.nome) + '">+</button>' +
+          (cs.length ? '<div class="ops eix">' + cs.map(e => '<button class="op' + (i.comps.includes(e.id) ? " on" : "") + '" data-eix="' + n + "|" + e.id + '" aria-pressed="' + i.comps.includes(e.id) + '">' + esc(e.nome) + (e.preco ? " + " + fmt(e.preco) : "") + "</button>").join("") + "</div>" : "") + '<button class="trocar' + (fim && i.qtd ? " urge" : "") + '" data-tr="' + n + '" aria-label="Trocar ' + esc(i.nome) + '">⇄ Trocar por outro</button></div>' }).join("");
       $$("[data-ei-n]").forEach(b => b.onclick = () => { const i = l[+b.dataset.eiN]; i.qtd = Math.max(0, Math.min(30, i.qtd + +b.dataset.d)); if (!i.qtd && i.n == null) l.splice(l.indexOf(i), 1); pinta() });
+      $$("[data-tr]").forEach(b => b.onclick = () => escolhe(l[+b.dataset.tr])); $$("[data-eix]").forEach(b => b.onclick = () => { const [n, e] = b.dataset.eix.split("|").map(Number), i = l[n]; i.comps = i.comps.includes(e) ? i.comps.filter(x => x !== e) : i.comps.concat(e); veste(i); pinta() });
       const t = tot(), d = cents(t - pago); $("#eit").textContent = fmt(t); $("#eok").disabled = !l.some(i => i.qtd);
       $("#eid").textContent = !l.some(i => i.qtd) ? "O pedido precisa ter pelo menos um item. Para tirar tudo, volte e " + (p.st < 3 ? "cancele" : "apague") + " o pedido." : pago && d < 0 ? "Já foi pago " + fmt(pago) + ". Vai ficar marcado para devolver " + fmt(-d) + "." : pago && d > 0 ? "Já foi pago " + fmt(pago) + ". Vai faltar receber " + fmt(d) + "." : p.st === 3 ? "Se um item novo ainda vai ser preparado, salve e depois toque em Voltar para a fila." : "";
     };
-    $("#eis").onchange = e => { sel = e.target.value; ex = []; pintaSel() };
-    $("#eia").onclick = () => { const i = E.menu.find(x => x.id == sel); if (!i) return; const es = serve(i).filter(e => ex.includes(e.id)); l.push({ id: i.id, nome: i.nome, qtd: 1, un: cents(i.preco + es.reduce((a, e) => a + e.preco, 0)), ex: es.map(e => "+ " + e.nome).join(", "), comps: es.map(e => e.id) }); sel = ""; ex = []; pintaSel(); pinta() };
+    $("#eia").onclick = () => escolhe(null);
     $("#eiv").onclick = () => editaPedido(p);
     $("#eok").onclick = e => comBotao(e.currentTarget, async () => {
       try { await faz("ped_itens", { id: p.id, era: p.itens, itens: l.filter(i => i.qtd).map(i => i.n != null ? { n: i.n, qtd: i.qtd } : { id: i.id, qtd: i.qtd, ex: i.comps }) }) } catch (x) { if (x.message === "MUDOU") fechar(); throw x }
       pronto(); const novo = E.pedidos.find(x => x.id === p.id); novo ? editaPedido(novo) : fechar(); toast("Itens do pedido #" + p.cod + " atualizados") });
-    pintaSel(); pinta();
+    pinta();
   }
 
   /* ---------- venda avulsa: quem compra direto no balcao ---------- */
