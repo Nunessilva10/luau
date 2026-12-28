@@ -48,13 +48,15 @@
   /* ---------- conversa com o banco ---------- */
   let ultimo = "", primeira = true, vistos = new Set(), prox;
   async function sync() {
+    const antes = E.estoque || {};
     const r = await rpc("lv_p_estado", { p_ver: E.cfg ? E.ver : 0 }), cara = JSON.stringify([r.ver, r.aberto, r.eu, r.pedidos, r.chamados]);
     if (r.cardapio) Object.assign(E, r.cardapio, { ver: r.ver }); Object.assign(E, { aberto: r.aberto, eu: r.eu, pedidos: r.pedidos, chamados: r.chamados }); $("#semrede").hidden = true;
     const tudo = E.pedidos.filter(p => p.origem !== "avulso").concat(E.chamados), novo = tudo.find(x => !x.st && !vistos.has(x.id));
     const canc = E.pedidos.find(p => p.st === 4 && p.quem === "cliente" && vistos.has(p.id) && !vistos.has(p.id + "c")); E.pedidos.forEach(p => { if (p.st === 4) vistos.add(p.id + "c") });
     tudo.forEach(x => vistos.add(x.id));
+    const zerou = r.cardapio ? E.menu.filter(i => i.esgotado && E.estoque[i.id] && E.estoque[i.id].auto && antes[i.id] && antes[i.id].q > 0) : [];
     if (cara !== ultimo) { ultimo = cara; pinta(!!r.cardapio) }
-    if (!primeira) { if (novo) sino(novo); else if (canc) toast("#" + canc.cod + " cancelado pelo cliente · " + textoMesa(canc.mesa)) } primeira = false;
+    if (!primeira) { if (novo) sino(novo); if (zerou.length) toast(zerou.map(i => i.nome).join(", ") + (zerou.length > 1 ? " esgotaram" : " esgotou") + ": já saiu do cardápio"); else if (canc && !novo) toast("#" + canc.cod + " cancelado pelo cliente · " + textoMesa(canc.mesa)) } primeira = false;
   }
   async function gira() { clearTimeout(prox); if (!E.eu) return; let v = 4000; try { await sync() } catch (e) { if (e.message === "SEM_ACESSO" || e.message === "DUAS_ETAPAS") return abre(); $("#semrede").hidden = e.message !== "REDE"; v = 6000 } prox = setTimeout(gira, document.hidden ? 15000 : v) }
   document.addEventListener("visibilitychange", () => { if (!document.hidden && E.eu) { gira(); acorda() } });
@@ -248,7 +250,7 @@
      Tocar no item do cardapio ja coloca no pedido: nada fica escolhido sem entrar */
   function editaItens(p, tira) {
     const l = p.itens.map((i, n) => Object.assign({}, i, { n, era: i.qtd }, tira && tira.length && tira.length < new Set(p.itens.map(x => x.nome)).size && tira.includes(i.nome) ? { qtd: 0 } : {})), pago = p.cobr.filter(c => c.st === "paga" || c.st === "informada").reduce((a, c) => a + c.valor, 0) + p.cobr.filter(c => c.st === "devolver").reduce((a, c) => a + c.valor, 0); let troca = null;
-    const serve = i => E.extras.filter(e => e.on && (e.cats.includes(i.cat) || e.itens.includes(i.id))), cents = n => Math.round(n * 100) / 100, tot = () => cents(l.reduce((a, i) => a + i.un * i.qtd, 0)), doMenu = i => E.menu.find(x => i.id != null ? x.id === i.id : x.nome === i.nome), acabou = i => { const m = doMenu(i); return !!(m && m.esgotado) };
+    const serve = i => E.extras.filter(e => e.on && (e.cats.includes(i.cat) || e.itens.includes(i.id))), cents = n => Math.round(n * 100) / 100, tot = () => cents(l.reduce((a, i) => a + i.un * i.qtd, 0)), doMenu = i => E.menu.find(x => i.id != null ? x.id === i.id : x.nome === i.nome), acabou = i => { const m = doMenu(i); return !!(m && m.esgotado && !(est(m.id) && est(m.id).auto)) };   // esgotou pela conta: o deste pedido ja esta separado
     abrir('<div id="eiP"><h2>Editar itens</h2><p class="sub">' + deQuem(p) + " · #" + p.cod + '</p><div id="eil"></div><button class="btn sec" id="eia">+ Acrescentar item</button><div class="total"><span>Novo total</span><span id="eit"></span></div><p class="aviso" id="eid"></p><button class="btn" id="eok">Salvar itens</button><button class="btn sec" id="eiv">Voltar sem salvar</button></div><div id="eiE" hidden></div>');
     const mostra = lista => { $("#eiP").hidden = !lista; $("#eiE").hidden = lista; $("#folha").scrollTop = 0 };
     /* preco e nome do complemento acompanham os botoes ligados no item novo */
@@ -276,7 +278,7 @@
     $("#eia").onclick = () => escolhe(null);
     $("#eiv").onclick = () => editaPedido(p);
     $("#eok").onclick = e => comBotao(e.currentTarget, async () => {
-      try { await faz("ped_itens", { id: p.id, era: p.itens, itens: l.filter(i => i.qtd).map(i => i.n != null ? { n: i.n, qtd: i.qtd } : { id: i.id, qtd: i.qtd, ex: i.comps }) }) } catch (x) { if (x.message === "MUDOU") fechar(); throw x }
+      try { await faz("ped_itens", { id: p.id, era: p.itens, itens: l.filter(i => i.qtd).map(i => i.n != null ? { n: i.n, qtd: i.qtd } : { id: i.id, qtd: i.qtd, ex: i.comps }), acabou: tira ? l.filter(i => !i.qtd && i.id != null && tira.includes(i.nome)).map(i => i.id) : undefined }) } catch (x) { if (x.message === "MUDOU") fechar(); throw x }
       pronto(); const novo = E.pedidos.find(x => x.id === p.id); novo ? editaPedido(novo) : fechar(); toast("Itens do pedido #" + p.cod + " atualizados") });
     pinta();
   }
@@ -289,7 +291,7 @@
     const tot = tem.reduce((a, [id, q]) => a + E.menu.find(i => i.id == id).preco * q, 0);
     $("#avulso").innerHTML = cats.map(c => '<h3 class="avh">' + esc(c) + '</h3><div class="avg">' + E.menu.filter(i => i.cat === c && !i.esgotado).map(i => '<div class="avi' + (av[i.id] ? " on" : "") + '"><button data-avm="' + i.id + '"><span>' + esc(i.nome) + "</span><b>" + fmt(i.preco) + "</b></button>" + (av[i.id] ? '<em>' + av[i.id] + '</em><button class="tirar" data-avt="' + i.id + '" aria-label="Tirar um ' + esc(i.nome) + '">−</button>' : "") + "</div>").join("") + "</div>").join("") +
       '<div class="card"><label for="avn" style="margin-top:0">Nome (opcional)</label><input id="avn" maxlength="30" value="' + esc(avNome) + '"><label>Como pagou?</label><div class="ops">' + ms.map(m => '<button class="op' + (avMet === m ? " on" : "") + '" data-avp="' + m + '">' + METODOS[m] + '</button>').join("") + '</div><div class="total"><span>Total</span><span>' + fmt(tot) + '</span></div><button class="btn" id="avok"' + (tem.length ? "" : " disabled") + '>Vendido e entregue</button><button class="btn sec" id="avfila"' + (tem.length ? "" : " disabled") + ">Mandar para a fila</button></div>";
-    const c = $("#avulso"); c.querySelectorAll("[data-avm]").forEach(b => b.onclick = () => { av[b.dataset.avm] = Math.min(30, (av[b.dataset.avm] || 0) + 1); pintaAvulso() }); c.querySelectorAll("[data-avt]").forEach(b => b.onclick = () => { av[b.dataset.avt]--; pintaAvulso() });
+    const c = $("#avulso"); c.querySelectorAll("[data-avm]").forEach(b => b.onclick = () => { const i = E.menu.find(x => x.id == b.dataset.avm); if (i.resta && (av[i.id] || 0) >= i.resta) return toast(soRestam(i.resta, i.nome)); av[b.dataset.avm] = Math.min(30, (av[b.dataset.avm] || 0) + 1); pintaAvulso() }); c.querySelectorAll("[data-avt]").forEach(b => b.onclick = () => { av[b.dataset.avt]--; pintaAvulso() });
     c.querySelectorAll("[data-avp]").forEach(b => b.onclick = () => { avMet = b.dataset.avp; pintaAvulso() }); $("#avn").oninput = e => avNome = e.target.value;
     const vai = fila => e => { if (!avMet) return toast("Escolha como a pessoa pagou."); comBotao(e.currentTarget, async () => { await faz("avulso", { id: avId, itens: Object.entries(av).map(([id, qtd]) => ({ id: +id, qtd })), nome: avNome, metodo: avMet, fila, pago: !fila }); avId = uuid(); av = {}; avNome = ""; avMet = ""; pintaAvulso(); toast(fila ? "Foi para a fila" : "Venda registrada"); scrollTo(0, 0) }) };
     $("#avok").onclick = vai(false); $("#avfila").onclick = vai(true);
@@ -298,10 +300,28 @@
   /* ---------- cardapio ---------- */
   const num = s => { const v = parseFloat(String(s).replace(/\s|R\$/g, "").replace(",", ".")); return v >= 0 && v < 10000 ? Math.round(v * 100) / 100 : null }, br = n => Number(n).toFixed(2).replace(".", ",");
   const chave = (on, attr, rot) => '<button class="sw' + (on ? " on" : "") + '" role="switch" aria-checked="' + !!on + '" ' + attr + ' aria-label="' + esc(rot) + '"></button>';
+  /* estoque: numero = conta e esgota sozinho; em branco = vende sem contar */
+  const POUCO = 3, est = id => (E.estoque || {})[id], restam = n => n === 1 ? "Resta 1" : "Restam " + n;
+  function pintaBaixo() {
+    const l = pode("pedidos") && E.cfg ? E.menu.filter(i => est(i.id) && (i.esgotado || est(i.id).q <= POUCO)).sort((a, b) => a.esgotado - b.esgotado || est(a.id).q - est(b.id).q) : [], c = $("#baixo"); if (!l.length) { c.innerHTML = ""; return }
+    c.innerHTML = '<button class="baixo"><b>Estoque</b><span>' + l.map(i => '<em' + (i.esgotado ? ' class="zero"' : "") + ">" + esc(i.nome) + ": " + (i.esgotado ? "esgotado" : restam(est(i.id).q).toLowerCase()) + "</em>").join("") + "</span></button>"; c.firstChild.onclick = () => abreEstoque();
+  }
+  function abreEstoque(foco) {
+    const era = {}; E.menu.forEach(i => era[i.id] = est(i.id) ? est(i.id).q : null);
+    abrir('<h2>Estoque de hoje</h2><p class="sub">Quantos tem para vender agora? Cada pedido desconta sozinho e, quando chega a zero, o item esgota no cardápio.</p><p class="aviso">Em branco: vende sem contar.</p>' + E.cfg.categorias.filter(c => E.menu.some(i => i.cat === c)).map(c => '<b class="sec-t">' + esc(c) + "</b>" + E.menu.filter(i => i.cat === c).map(i => '<div class="linha est"><div class="n">' + esc(i.nome) + (i.esgotado ? '<small class="zero">Esgotado</small>' : "") + '</div><button class="mm" data-esm="' + i.id + '" data-d="-1" aria-label="Menos um ' + esc(i.nome) + '">−</button><input data-esi="' + i.id + '" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="–" aria-label="Quantidade de ' + esc(i.nome) + '" value="' + (era[i.id] == null ? "" : era[i.id]) + '"><button class="mm" data-esm="' + i.id + '" data-d="1" aria-label="Mais um ' + esc(i.nome) + '">+</button></div>').join("")).join("") +
+      '<div class="rod fixo cfix"><button class="btn sec" data-fecha>Voltar</button><button class="btn" id="esok">Salvar estoque</button></div>');
+    const campo = id => $('[data-esi="' + id + '"]');
+    $$("[data-esi]").forEach(c => { c.oninput = () => c.value = c.value.replace(/\D/g, ""); c.onfocus = () => c.select() });
+    $$("[data-esm]").forEach(b => b.onclick = () => { const c = campo(b.dataset.esm); if (c.value === "" && b.dataset.d < 0) return; c.value = Math.min(9999, Math.max(0, (+c.value || 0) + +b.dataset.d)) });
+    $("#esok").onclick = e => { const itens = $$("[data-esi]").map(c => ({ id: +c.dataset.esi, q: c.value === "" ? null : +c.value, era: era[c.dataset.esi] })).filter(x => x.q !== x.era); if (!itens.length) return fechar(); comBotao(e.currentTarget, async () => { await faz("estoque", { itens }); fechar(); toast("Estoque salvo") }) };
+    if (foco && campo(foco)) { campo(foco).scrollIntoView({ block: "center" }); campo(foco).focus() }
+  }
   function pintaProdutos() {
     if (!E.cfg) return; const ed = pode("cardapio");
-    $("#esg").innerHTML = E.menu.map(i => '<div class="toggle"><span>' + esc(i.nome) + (i.esgotado ? ' <span class="selo">Esgotado</span>' : "") + "</span>" + chave(!i.esgotado, 'data-esg="item|' + i.id + '"', i.nome + " disponível") + "</div>").join("") + '<b class="sec-t">Complementos</b>' + E.extras.map(e => '<div class="toggle"><span>' + esc(e.nome) + "</span>" + chave(e.on, 'data-esg="comp|' + e.id + '"', e.nome) + "</div>").join("");
-    $$("[data-esg]").forEach(b => b.onclick = () => { const [tipo, id] = b.dataset.esg.split("|"); toque(b, "esgotado", { tipo, id, v: b.classList.contains("on") }) });
+    const conta = Object.keys(E.estoque || {}).length;
+    $("#esg").innerHTML = '<button class="btn" id="abreEst">' + (conta ? "Mudar o estoque" : "Colocar o estoque de hoje") + "</button>" + E.menu.map(i => '<div class="toggle"><span>' + esc(i.nome) + (i.esgotado ? ' <span class="selo">Esgotado</span>' : est(i.id) ? "<small" + (est(i.id).q <= POUCO ? ' class="pouco"' : "") + ">" + restam(est(i.id).q) + "</small>" : "") + "</span>" + chave(!i.esgotado, 'data-esg="item|' + i.id + '"', i.nome + " disponível") + "</div>").join("") + '<b class="sec-t">Complementos</b>' + E.extras.map(e => '<div class="toggle"><span>' + esc(e.nome) + "</span>" + chave(e.on, 'data-esg="comp|' + e.id + '"', e.nome) + "</div>").join("");
+    $("#abreEst").onclick = () => abreEstoque();
+    $$("[data-esg]").forEach(b => b.onclick = () => { const [tipo, id] = b.dataset.esg.split("|"); if (tipo === "item" && !b.classList.contains("on") && est(id) && !est(id).q) return abreEstoque(id); toque(b, "esgotado", { tipo, id, v: b.classList.contains("on") }) });
     ["#dDest", "#dProd", "#dComp", "#dQR"].forEach(s => $(s).hidden = !ed); if (!ed) return;
     pintaDestaques();
     $("#prod").innerHTML = E.cfg.categorias.map(c => '<b class="sec-t">' + esc(c) + "</b>" + E.menu.filter(i => i.cat === c).map(i => '<button class="edit" data-item="' + i.id + '"><img src="' + esc(foto(i)) + '" alt="" loading="lazy"><span>' + esc(i.nome) + "</span><b>" + fmt(i.preco) + "</b></button>").join("")).join("");
@@ -590,7 +610,7 @@
     $$("nav [data-ir]").forEach(x => { x.classList.toggle("on", x.dataset.ir === tela); x.hidden = !!(ABRE[x.dataset.ir] && !pode(ABRE[x.dataset.ir])) || x.dataset.ir === "cardapio" && !pode("cardapio") && !pode("pedidos") }); document.title = (n ? "(" + n + ") " : "") + "Painel do Luau"; moveBarra();
   }
   $("#dQR").ontoggle = pintaQR; $("#dCli").ontoggle = $("#dAva").ontoggle = e => { if (e.target.open) pintaClientes() }; $("#dEq").ontoggle = pintaEquipe;
-  function pinta(tudo) { $("#teste").hidden = !E.teste; pintaFila(); if (tudo) { pintaProdutos(); pintaQR(); if (tela === "avulso" && document.activeElement !== $("#avn")) pintaAvulso() } pintaAjustes(); pintaNav(); if (tela === "vendas") carregaVendas() }
+  function pinta(tudo) { $("#teste").hidden = !E.teste; pintaFila(); pintaBaixo(); if (tudo) { pintaProdutos(); pintaQR(); if (tela === "avulso" && document.activeElement !== $("#avn")) pintaAvulso() } pintaAjustes(); pintaNav(); if (tela === "vendas") carregaVendas() }
 
   AT.liga = AT.soVoltando = true; AT.livre = () => !E.pedidos.some(p => p.st < 3) && !E.chamados.length && !Object.values(av).some(Boolean) && (!!E.eu || !$$("#entrada input").some(i => i.value)); $("#novaver button").onclick = atualiza;
   history.replaceState({ luau: 0 }, ""); ligaIr(document.querySelector("nav")); $("#semrede button").onclick = gira;

@@ -38,6 +38,8 @@
   const item = id => E.menu.find(i => i.id == id), extra = id => E.extras.find(e => e.id == id);
   const serve = (e, i) => e.on && (e.cats.includes(i.cat) || e.itens.includes(i.id)), extrasDe = i => E.extras.filter(e => serve(e, i));
   const qtdSacola = () => sacola.reduce((a, l) => a + l.qtd, 0), qtdItem = id => sacola.filter(l => l.id == id).reduce((a, l) => a + l.qtd, 0);
+  /* quantos ainda cabem na sacola: o estoque manda, quando o Luau esta contando */
+  const cabe = i => { const r = (item(i.id) || i).resta; return r ? Math.min(30, r - qtdItem(i.id)) : 30 };
   const unit = l => item(l.id).preco + l.ex.reduce((a, e) => a + (extra(e) ? extra(e).preco : 0), 0);
   const arred = n => Math.round(n * 100) / 100, totSacola = () => arred(sacola.reduce((a, l) => a + l.qtd * unit(l), 0));
   const totBebida = () => arred(sacola.filter(l => E.cfg.bebidas.includes(item(l.id).cat)).reduce((a, l) => a + l.qtd * unit(l), 0));
@@ -116,13 +118,14 @@
     const upd = () => { f.querySelector(".qt").textContent = q; f.querySelector("[data-add]").textContent = "Adicionar · " + fmt(unit({ id: i.id, ex: [...ex] }) * q) };
     f.querySelectorAll("[data-ex]").forEach(b => b.onclick = () => { const e = +b.dataset.ex, t = ex.has(e); t ? ex.delete(e) : ex.add(e); liga(b, !t); nenhum = false; liga(f.querySelector("[data-nao]"), false); upd() });
     if (comps.length) f.querySelector("[data-nao]").onclick = () => { nenhum = !nenhum; ex.clear(); f.querySelectorAll("[data-ex]").forEach(b => liga(b, false)); liga(f.querySelector("[data-nao]"), nenhum); upd() };
-    f.querySelectorAll("[data-q]").forEach(b => b.onclick = () => { q = Math.min(30, Math.max(1, q + +b.dataset.q)); upd() });
+    f.querySelectorAll("[data-q]").forEach(b => b.onclick = () => { const lim = cabe(i); if (+b.dataset.q > 0 && q >= lim) return lim < 30 ? toast(lim > 0 ? soRestam(item(i.id).resta, i.nome) : "Você já colocou na sacola tudo o que resta.") : 0; q = Math.max(1, q + +b.dataset.q); upd() });
     f.querySelectorAll("[data-op]").forEach(b => b.onclick = () => {
       const o = b.dataset.op, tinha = sel.has(o); if (ponto) { sel.clear(); f.querySelectorAll(".op").forEach(x => x.classList.remove("on")) }
       tinha ? sel.delete(o) : sel.add(o); b.classList.toggle("on", !tinha);
     });
     f.querySelector("[data-add]").onclick = () => {
       if (comps.length && !ex.size && !nenhum) { const l = $("#lcomp"); l.classList.remove("falta"); void l.offsetWidth; l.classList.add("falta"); l.scrollIntoView({ block: "center", behavior: "smooth" }); return toast("Escolha um complemento ou marque que não quer.") }
+      if (q > cabe(i)) return toast(cabe(i) > 0 ? soRestam(cabe(i), i.nome) : "Você já colocou na sacola tudo o que resta.");
       const obs = $("#fobs").value.trim(), o = [...sel], e = E.extras.map(x => x.id).filter(x => ex.has(x));
       const igual = sacola.find(l => l.id === i.id && l.obs === obs && l.ops.join() === o.join() && l.ex.join() === e.join());
       igual ? igual.qtd = Math.min(30, igual.qtd + q) : sacola.push({ id: i.id, qtd: q, ops: o, ex: e, obs });
@@ -148,7 +151,7 @@
       '<label id="lpaga">Como você quer pagar?</label><div class="paga" role="radiogroup" aria-labelledby="lpaga">' + ms.map(m => '<button role="radio" aria-checked="' + (form.metodo === m) + '" class="' + (form.metodo === m ? "on" : "") + '" data-met="' + m + '"><b>' + METODOS[m] + "</b><small>" + NOTA[m] + "</small></button>").join("") + "</div>" +
       (pode ? "" : '<p class="faixa">O Luau está fechado agora. ' + textoHorario(E.cfg.horario) + ".</p>") +
       '<button class="btn" id="enviar"' + (pode ? "" : " disabled") + ">Enviar pedido · " + fmt(totSacola()) + '</button><button class="btn sec" data-ir="cardapio">Voltar ao cardápio</button></div>';
-    c.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { const l = sacola[+b.dataset.l]; l.qtd = Math.min(30, l.qtd + +b.dataset.d); mudouSacola() });
+    c.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { const l = sacola[+b.dataset.l], i = item(l.id); if (+b.dataset.d > 0 && i.resta && cabe(i) < 1) return toast(soRestam(i.resta, i.nome)); l.qtd = Math.min(30, l.qtd + +b.dataset.d); mudouSacola() });
     c.querySelectorAll("[data-met]").forEach(b => b.onclick = () => { form.metodo = b.dataset.met; gravar(":metodo", form.metodo); c.querySelectorAll("[data-met]").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", x === b) }) });
     $("#fnome").oninput = e => form.nome = e.target.value; $("#fobsp").oninput = e => form.obs = e.target.value;
     if (c.querySelector("[data-trocam]")) c.querySelector("[data-trocam]").onclick = trocaMesa;

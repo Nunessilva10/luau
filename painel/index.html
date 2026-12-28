@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Painel Luau">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Cinzel:wght@600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../comum/estilo.css?v=11">
+<link rel="stylesheet" href="../comum/estilo.css?v=12">
 </head>
 <body>
 <section id="entrada" class="entrada"></section>
@@ -25,14 +25,14 @@
 <div id="aceitar" class="aceitar" role="status" hidden></div>
 <main>
   <section class="tela" id="t-fila"><div class="wrap"><h2>Pedidos</h2>
-    <div id="chamados"></div><div class="filas" id="filas"></div><div id="receber"></div><div id="mesas"></div><div id="brasa"></div>
+    <div id="chamados"></div><div class="filas" id="filas"></div><div id="receber"></div><div id="mesas"></div><div id="baixo"></div><div id="brasa"></div>
     <div class="card" style="margin-top:0"><span class="titulo"><span id="nomeFila">Fila</span><span class="badge" id="bNovos">0</span></span><div id="fila"></div></div>
     <div class="kpis"><div class="kpi"><b id="kAb">0</b><span>em aberto</span></div><div class="kpi"><b id="kEn">0</b><span>entregues hoje</span></div><div class="kpi"><b id="kTo">R$ 0</b><span>pedidos hoje</span></div></div>
     <details class="card" id="dFim"><summary><span>Finalizados<span class="badge" id="nFim" hidden></span></span></summary><div id="fim"></div></details>
   </div></section>
   <section class="tela" id="t-avulso"><div class="wrap"><h2>Venda avulsa</h2><p class="sub">Para quem compra direto com você. Toque no que vendeu.</p><div id="avulso"></div></div></section>
   <section class="tela" id="t-cardapio"><div class="wrap"><h2>Cardápio</h2>
-    <details class="card" open id="dEsg"><summary>O que tem hoje</summary><p class="aviso">Desligue o que acabou e o cardápio do cliente muda na hora.</p><div id="esg"></div></details>
+    <details class="card" open id="dEsg"><summary>O que tem hoje</summary><p class="aviso">Coloque a quantidade e o item esgota sozinho quando acabar. Ou desligue aqui o que acabou.</p><div id="esg"></div></details>
     <details class="card" id="dDest"><summary>Destaques</summary><div id="dest"></div></details>
     <details class="card" id="dProd"><summary>Produtos e preços</summary><button class="btn sec" id="nItem">Adicionar item</button><div id="prod"></div></details>
     <details class="card" id="dComp"><summary>Complementos</summary><p class="aviso">Aparecem quando o cliente escolhe o item.</p><button class="btn sec" id="nComp">Adicionar complemento</button><div id="comps"></div></details>
@@ -63,6 +63,6 @@
 <div class="toast" id="toast" role="status"></div>
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div class="folha" id="folha"></div></div>
 <script src="../comum/qrcode.js"></script>
-<script src="../comum/base.js?v=5"></script>
-<script src="painel.js?v=14"></script>
+<script src="../comum/base.js?v=6"></script>
+<script src="painel.js?v=15"></script>
 </body></html>
